@@ -7,6 +7,7 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "check": "node scripts/check-site.mjs",
+    "check:motion": "node scripts/check-motion.mjs",
     "pdf": "node scripts/resume-pdf.mjs",
     "cats": "node scripts/build-cats.ts",
     "pictures": "node scripts/render-pictures.mjs",
