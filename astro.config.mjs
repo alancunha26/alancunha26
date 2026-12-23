@@ -8,9 +8,17 @@ const links = new Map(
   ),
 );
 
+const codeSplitting = {
+  groups: [
+    { name: 'three-core', test: /\/three\.core\.js$/ },
+    { name: 'three-webgl', test: /\/three\.module\.js$/ },
+  ],
+};
+
 export default defineConfig({
   site,
   trailingSlash: 'never',
   build: { format: 'file' },
+  vite: { build: { rolldownOptions: { output: { codeSplitting } } } },
   integrations: [sitemap({ serialize: (item) => ({ ...item, links: links.get(new URL(item.url).href) }) })],
 });
