@@ -246,7 +246,7 @@ export class Outline {
           float cover = max(base.a, line);
           float solid = step(0.01, texture(uShape, vUv).w + line);
           float clear = smoothstep(uVeil.x, uVeil.y, vUv.x);
-          float veil = mix(mix(0.45, 1.0, clear), clear, solid);
+          float veil = mix(mix(0.3, 1.0, clear), clear, solid);
           outColor = vec4(mix(base.rgb, uLine * cover, line), cover) * veil;
         }
       `,

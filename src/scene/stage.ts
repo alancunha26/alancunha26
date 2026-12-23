@@ -35,6 +35,8 @@ export interface Clearing {
 
 const FIELD = 24;
 const MAX_PIXELS = 3_600_000;
+/** Ordinary screens get extra pixels too, because thin ink lines break up without them. */
+const SHARP = 1.5;
 
 const loadCity = () =>
   new Promise<City>((resolve, reject) => {
@@ -82,7 +84,7 @@ export class Stage {
   }
 
   resize(width: number, height: number, ratio: number) {
-    const density = Math.min(ratio, 2, Math.sqrt(MAX_PIXELS / (width * height))) * this.quality;
+    const density = Math.min(Math.max(ratio, SHARP), 2, Math.sqrt(MAX_PIXELS / (width * height))) * this.quality;
     this.size = { width, height, density };
     this.renderer.setPixelRatio(density);
     this.renderer.setSize(width, height, false);
@@ -134,8 +136,8 @@ export class Stage {
     const drift = Math.sin(lon * DEGREE * 0.5);
     this.sky.moon.position.set((-8.4 - 3 * drift) * spread, this.focus.y + (9 + drift) * spread, -26);
     this.sky.saturn.position.set((13 - 4 * drift) * spread, this.focus.y + (11 - 2 * drift) * spread, -34);
-    this.outline.width = density * Math.min(2, Math.max(1, 62 / distance));
-    return distance;
+    const pixelsPerUnit = height / (2 * slope * distance);
+    this.outline.width = Math.max(1.6, density * Math.min(2.1, 0.55 + pixelsPerUnit * 0.012));
   }
 
   draw(shot: Shot, time: number, step: number) {

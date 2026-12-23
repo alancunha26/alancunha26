@@ -78,5 +78,5 @@ const isWide = (width: number, height: number) => width >= 900 && width > height
 /** Text sits on the left of a wide screen and scrolls over the lower part of a narrow one. */
 export const clearingFor = (width: number, height: number): Clearing =>
   isWide(width, height)
-    ? { left: 0.42, top: 0, width: 0.58, height: 1, veil: [0.35, 0.53] }
+    ? { left: 0.42, top: 0, width: 0.58, height: 1, veil: [0.36, 0.53] }
     : { left: 0, top: 0.07, width: 1, height: 0.46, veil: [-2, -1] };
