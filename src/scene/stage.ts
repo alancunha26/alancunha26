@@ -34,7 +34,7 @@ export interface Clearing {
 }
 
 const FIELD = 24;
-const MAX_PIXELS = 4_200_000;
+const MAX_PIXELS = 3_600_000;
 
 const loadCity = () =>
   new Promise<City>((resolve, reject) => {

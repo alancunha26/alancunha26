@@ -12,7 +12,7 @@ const shots: Record<string, Shot> = {
   contact: { ...sites.picnic, ...close, lon: sites.picnic.lon + 360, tilt: 33, frame: 7, lift: 1.2 },
 };
 
-const shotFor = (name: string): Shot => {
+export const shotFor = (name: string): Shot => {
   const shot = shots[name];
   if (shot) return shot;
   const stop = /^stop-(\d+)$/.exec(name);

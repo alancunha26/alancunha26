@@ -70,6 +70,7 @@ export const run = async (canvas: HTMLCanvasElement, toggle: HTMLButtonElement) 
     const next = Math.round(target());
     if (next === position && arrival === 1) return;
     position = next;
+    spin = 0;
     arrival = 1;
     draw(1);
   };
@@ -125,6 +126,7 @@ export const run = async (canvas: HTMLCanvasElement, toggle: HTMLButtonElement) 
       grabbed = event.clientX;
       spin += moved;
       push = moved * 40;
+      if (!playing) draw(0);
       return;
     }
     if (event.pointerType !== 'mouse') return;
@@ -135,8 +137,8 @@ export const run = async (canvas: HTMLCanvasElement, toggle: HTMLButtonElement) 
   document.documentElement.addEventListener('pointerleave', () => (stage.pointer = null));
 
   window.addEventListener('pointerdown', (event) => {
-    if (!playing || event.button !== 0 || !isBackdrop(event)) return;
-    const cat = stage.catAt(onScreen(event));
+    if (event.button !== 0 || !isBackdrop(event)) return;
+    const cat = playing && stage.catAt(onScreen(event));
     if (cat) {
       cat.pet();
       floatHeart(event.clientX, event.clientY);
