@@ -17,6 +17,14 @@ const stylesheets = files.filter((file) => file.endsWith('.css'));
 
 const errors = [];
 const titles = new Map();
+// Page URL to its hreflang links, for the check that they point at each other.
+const alternatesByUrl = new Map();
+
+const LANGUAGES = ['en', 'pt-BR'];
+const ENGLISH = 'en';
+const PORTUGUESE_ROUTE = /^\/pt-br(\/|$)/;
+// One file with both languages, so it has no translation to link to.
+const UNTRANSLATED = new Set(['404.html']);
 
 const decode = (text) =>
   text
@@ -92,15 +100,42 @@ for (const file of pages) {
   );
   if (!hasDescription) errors.push(`${name}: no meta description`);
 
-  const hasCanonical = tags.some(
-    ({ name: tag, attributes }) => tag === 'link' && attributes.rel === 'canonical' && attributes.href,
-  );
-  if (!hasCanonical) errors.push(`${name}: no canonical URL`);
+  const url = new URL(name.replace(/(^index)?\.html$/, ''), ORIGIN).href;
+  const canonical = tags.find(({ name: tag, attributes }) => tag === 'link' && attributes.rel === 'canonical');
+  if (canonical?.attributes.href !== url) {
+    errors.push(`${name}: canonical URL is ${canonical?.attributes.href ?? 'missing'}, expected ${url}`);
+  }
+
+  const lang = tags.find((tag) => tag.name === 'html')?.attributes.lang;
+  const expectedLang = PORTUGUESE_ROUTE.test(new URL(url).pathname) ? 'pt-BR' : ENGLISH;
+  if (lang !== expectedLang) errors.push(`${name}: lang is ${lang ?? 'missing'}, expected ${expectedLang}`);
+
+  if (!UNTRANSLATED.has(name)) {
+    const alternates = new Map(
+      tags
+        .filter(({ name: tag, attributes }) => tag === 'link' && attributes.rel === 'alternate' && attributes.hreflang)
+        .map(({ attributes }) => [attributes.hreflang, attributes.href]),
+    );
+    alternatesByUrl.set(url, { name, alternates });
+    for (const language of [...LANGUAGES, 'x-default']) {
+      if (!alternates.has(language)) errors.push(`${name}: no hreflang alternate for ${language}`);
+    }
+    if (alternates.has(expectedLang) && alternates.get(expectedLang) !== url) {
+      errors.push(`${name}: the ${expectedLang} alternate is ${alternates.get(expectedLang)}, expected this page`);
+    }
+    if (alternates.get('x-default') !== alternates.get(ENGLISH)) {
+      errors.push(`${name}: the x-default alternate is not the English page`);
+    }
+  }
+
+  const image = tags.find(({ name: tag, attributes }) => tag === 'meta' && attributes.property === 'og:image');
+  if (!image?.attributes.content) errors.push(`${name}: no og:image`);
 
   const headings = tags.filter((tag) => tag.name === 'h1').length;
   if (headings !== 1) errors.push(`${name}: ${headings} h1 elements, expected 1`);
 
   const targets = inlineCss.flatMap(cssUrls);
+  if (image?.attributes.content) targets.push(image.attributes.content);
   for (const { name: tag, attributes } of tags) {
     if (tag === 'img' && !('alt' in attributes)) {
       errors.push(`${name}: image without an alt attribute: ${attributes.src ?? '(no src)'}`);
@@ -112,6 +147,17 @@ for (const file of pages) {
     if (attributes.style) targets.push(...cssUrls(attributes.style));
   }
   for (const target of new Set(targets)) checkTarget(name, base, target);
+}
+
+for (const [url, { name, alternates }] of alternatesByUrl) {
+  for (const [language, target] of alternates) {
+    if (language === 'x-default' || target === url) continue;
+    const other = alternatesByUrl.get(target);
+    if (!other) errors.push(`${name}: the ${language} alternate ${target} is not a translated page`);
+    else if (![...other.alternates.values()].includes(url)) {
+      errors.push(`${name}: ${other.name} does not link back to it with hreflang`);
+    }
+  }
 }
 
 for (const file of stylesheets) {
