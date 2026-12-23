@@ -1,0 +1,170 @@
+import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { unpackCats, type Cat } from './cats';
+import catsFile from './cats.bin?url';
+import type { City } from './city';
+import CityWorker from './city.worker?worker';
+import { DEGREE, RADIUS, type Site } from './globe';
+import { light, Outline, Shadow } from './ink';
+import { color } from './palette';
+import { Planet, toGeometry } from './planet';
+import { Sky } from './sky';
+
+/** One camera position. The planet turns so that `site` faces the viewer. */
+export interface Shot extends Site {
+  /** Degrees between straight up and the way the site points. 0 is on the horizon, 90 faces the viewer. */
+  tilt: number;
+  /** How many world units must fit in the clear part of the screen, in both directions. */
+  frame: number;
+  /** Height of the target above the ground. */
+  lift: number;
+  /** 0 for the whole planet, 1 for a spot on the ground. */
+  closeness: number;
+  /** From 0 to 1, how much the tram follows the camera. */
+  follow: number;
+}
+
+/** The part of the screen that no text covers, in fractions from the top left. */
+export interface Clearing {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+  /** Where the scene fades in from the left, as two fractions of the width. */
+  veil: readonly [number, number];
+}
+
+const FIELD = 24;
+const MAX_PIXELS = 4_200_000;
+
+const loadCity = () =>
+  new Promise<City>((resolve, reject) => {
+    const worker = new CityWorker();
+    worker.onmessage = ({ data }: MessageEvent<City>) => {
+      worker.terminate();
+      resolve(data);
+    };
+    worker.onerror = (event) => reject(new Error(event.message));
+  });
+
+const loadCats = async () => {
+  const response = await fetch(catsFile);
+  if (!response.ok) throw new Error(`cats.bin: ${response.status}`);
+  return unpackCats(await response.arrayBuffer());
+};
+
+export class Stage {
+  pointer: { x: number; y: number } | null = null;
+  private readonly scene = new Scene();
+  private readonly camera = new PerspectiveCamera(FIELD, 1, 1, 200);
+  private readonly shadow = new Shadow();
+  private readonly outline = new Outline(color.ink);
+  private readonly focus = new Vector3();
+  private clearing: Clearing = { left: 0, top: 0, width: 1, height: 1, veil: [-2, -1] };
+  private size = { width: 1, height: 1, density: 1 };
+  private quality = 1;
+
+  private constructor(
+    private readonly renderer: WebGLRenderer,
+    private readonly planet: Planet,
+    private readonly sky: Sky,
+  ) {
+    this.scene.add(planet, sky);
+    this.scene.matrixWorldAutoUpdate = true;
+  }
+
+  /** Throws when the browser has no WebGL 2, so the page can keep its picture. */
+  static async open(canvas: HTMLCanvasElement, preserve = false) {
+    const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: preserve });
+    renderer.autoClear = false;
+    renderer.setClearColor(0, 0);
+    const [city, cats] = await Promise.all([loadCity(), loadCats()]);
+    return new Stage(renderer, new Planet(city, cats), new Sky(toGeometry(city.moon), toGeometry(city.saturn)));
+  }
+
+  resize(width: number, height: number, ratio: number) {
+    const density = Math.min(ratio, 2, Math.sqrt(MAX_PIXELS / (width * height))) * this.quality;
+    this.size = { width, height, density };
+    this.renderer.setPixelRatio(density);
+    this.renderer.setSize(width, height, false);
+    this.outline.resize(Math.round(width * density), Math.round(height * density));
+  }
+
+  clear(clearing: Clearing) {
+    this.clearing = clearing;
+    this.outline.veil = clearing.veil;
+  }
+
+  /** Draws fewer pixels when the device cannot keep up. Returns false at the lowest quality. */
+  simplify(ratio: number) {
+    if (this.quality < 0.5) return false;
+    this.quality *= 0.8;
+    this.resize(this.size.width, this.size.height, ratio);
+    return true;
+  }
+
+  private aim({ lat, lon, tilt, frame, lift, closeness }: Shot) {
+    const { width, height, density } = this.size;
+    const { clearing } = this;
+    this.planet.rotation.set((tilt - (90 - lat)) * DEGREE, -lon * DEGREE, 0, 'XYZ');
+    this.planet.updateMatrixWorld();
+
+    const up = tilt * DEGREE;
+    const reach = (RADIUS + lift) * closeness;
+    this.focus.set(0, Math.cos(up) * reach + (1 - closeness) * lift, Math.sin(up) * reach);
+
+    const slope = Math.tan((FIELD / 2) * DEGREE);
+    const fitted = Math.max(frame / clearing.height, (frame / clearing.width) * (height / width));
+    const distance = fitted / (2 * slope);
+    this.camera.aspect = width / height;
+    this.camera.near = Math.max(1, distance - 26);
+    this.camera.far = distance + 130;
+    this.camera.position.set(this.focus.x, this.focus.y + distance * 0.09, this.focus.z + distance);
+    this.camera.lookAt(this.focus);
+    this.camera.setViewOffset(
+      width,
+      height,
+      (0.5 - clearing.left - clearing.width / 2) * width,
+      (0.5 - clearing.top - clearing.height / 2) * height,
+      width,
+      height,
+    );
+    this.camera.updateMatrixWorld();
+
+    const spread = distance / 40;
+    const drift = Math.sin(lon * DEGREE * 0.5);
+    this.sky.moon.position.set((-8.4 - 3 * drift) * spread, this.focus.y + (9 + drift) * spread, -26);
+    this.sky.saturn.position.set((13 - 4 * drift) * spread, this.focus.y + (11 - 2 * drift) * spread, -34);
+    this.outline.width = density * Math.min(2, Math.max(1, 62 / distance));
+    return distance;
+  }
+
+  draw(shot: Shot, time: number, step: number) {
+    const { closeness, follow, frame } = shot;
+    this.aim(shot);
+    this.planet.update(time, step, { camera: this.camera, focus: shot, closeness, follow, pointer: this.pointer });
+    this.sky.update(time, shot.lon * DEGREE, this.size.density);
+    light.uTime.value = time;
+    this.sky.visible = false;
+    this.shadow.render(this.renderer, this.scene, this.focus, Math.min(11.5, frame * 0.8));
+    this.sky.visible = true;
+    this.outline.render(this.renderer, this.scene, this.camera);
+  }
+
+  /** The cat under a point on the screen, in the same units as `pointer`. */
+  catAt({ x, y }: { x: number; y: number }): Cat | undefined {
+    const spot = new Vector3();
+    return this.planet.cats.find((cat) => {
+      if (!cat.visible) return false;
+      cat.getWorldPosition(spot);
+      const depth = spot.distanceTo(this.camera.position);
+      const reach = (cat.scale.y * 1.1) / (depth * Math.tan((FIELD / 2) * DEGREE));
+      cat.localToWorld(spot.set(0, 0.95, 0)).project(this.camera);
+      return Math.hypot((spot.x - x) * this.camera.aspect, spot.y - y) < reach && this.faces(cat);
+    });
+  }
+
+  private faces(cat: Cat) {
+    const spot = cat.getWorldPosition(new Vector3());
+    return spot.clone().normalize().dot(this.camera.position.clone().sub(spot).normalize()) > -0.1;
+  }
+}
