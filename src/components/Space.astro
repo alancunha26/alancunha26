@@ -1,0 +1,81 @@
+---
+import { groupRoles, type Role } from '../data/profile';
+import type { Ui } from '../i18n/ui';
+import Icon from './Icon.astro';
+import Badge from './Badge.astro';
+interface Props {
+  ui: Ui;
+  roles: Role[];
+  resume: string;
+}
+const { roles, ui, resume } = Astro.props;
+const companies = groupRoles(roles);
+---
+
+<section id="experience" data-area="space">
+  {companies.map(({ company, about, roles }, i) => (
+    <article data-shot={'stop-' + i} id={'stop-' + i}>
+      <div class="copy">
+        <div class="kicker">
+          <Badge name="rocket" /> {ui.flight} <i></i> 0{i + 1} / 0{companies.length}
+        </div>
+        <h2>{company}</h2>
+        <p class="job-title">{roles[0]?.title}</p>
+        <p class="dates">
+          {roles.at(-1)?.from} {roles[0]?.joiner} {roles[0]?.to}
+        </p>
+        <div class="actions">
+          <button class="key" popovertarget={'log-' + i}>
+            {ui.mission} <span>＋</span>
+          </button>
+          <a class="info" href={resume}>
+            {ui.resume} <Icon name="outbound" />
+          </a>
+        </div>
+      </div>
+      <div class="manual log" popover="auto" id={'log-' + i} role="dialog" aria-labelledby={'company-' + i}>
+        <button class="close" popovertarget={'log-' + i} popovertargetaction="hide" aria-label={ui.close}>
+          ×
+        </button>
+        <p class="kicker">
+          {ui.mission} / 0{i + 1}
+        </p>
+        <h3 id={'company-' + i}>{company}</h3>
+        <p class="about">{about}</p>
+        {roles.map(({ title, period, highlights }) => (
+          <div class="entry">
+            <h4>{title}</h4>
+            <p>{period}</p>
+            {highlights.map((highlight) => (
+              <p>{highlight}</p>
+            ))}
+          </div>
+        ))}
+        <a class="key" href={resume}>
+          {ui.readResume}
+          <Icon name="outbound" />
+        </a>
+      </div>
+    </article>
+  ))}
+  <nav class="route" aria-label={ui.chooseWorld}>
+    <svg class="path" viewBox="0 0 800 80" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d="M80 41 Q160 87 240 41 T400 41 T560 41 T720 41"
+        stroke="#9798d5"
+        stroke-width="2.2"
+        stroke-dasharray="5 6"
+        fill="none"
+      />
+    </svg>
+    {companies.map(({ company, roles }, i) => (
+      <a data-choice={'stop-' + i} href={'#stop-' + i} aria-label={company + ' ' + roles.at(-1)?.start.slice(0, 4)}>
+        <span class="orb">
+          <i></i>
+        </span>
+        <b>{roles.at(-1)?.start.slice(0, 4)}</b>
+        <span class="company">{company}</span>
+      </a>
+    ))}
+  </nav>
+</section>

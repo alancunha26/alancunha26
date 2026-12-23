@@ -67,7 +67,8 @@ const openPicture = async (width: number, height: number) => {
 export const postcard = async (shot: string, caption: string) => {
   const [width, height, strip] = [880, 620, 100];
   const { canvas, stage } = await setStage(width, height - strip, 1, { left: 0, top: 0, width: 1, height: 1, veil: [-2, -1] });
-  for (let i = 0; i < 40; i++) stage.draw(shotFor(shot), 3, 0.1);
+  if (shot === 'orbit') stage.fly({ from: -1, to: 0, progress: 1, turn: 0 }, 4, true);
+  else for (let i = 0; i < 40; i++) stage.draw(shotFor(shot), 3, 0.1);
   const { picture, paint } = await openPicture(width, height);
   paint.drawImage(canvas, 0, 0, width, height - strip);
   paint.fillStyle = color.ink;
@@ -147,8 +148,11 @@ export const destinations = async (names: string[]) => {
   gradient.addColorStop(0, '#24215d');
   gradient.addColorStop(1, '#f88692');
   return names.map((name) => {
-    const shot = name === 'home' ? { ...shotFor('home'), frame: 6.4, lift: 9.4 } : shotFor(name);
-    stage.draw(shot, 4, 1);
+    if (name === 'orbit') stage.fly({ from: -1, to: 0, progress: 1, turn: 0 }, 4, true);
+    else {
+      const shot = name === 'home' ? { ...shotFor('home'), frame: 7.85, lift: 9.4 } : shotFor(name);
+      stage.draw(shot, 4, 1);
+    }
     paint.fillStyle = gradient;
     paint.fillRect(0, 0, 640, 480);
     paint.drawImage(canvas, 0, 0, 640, 480);

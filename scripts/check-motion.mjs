@@ -36,65 +36,89 @@ const watchPlayback = (page) =>
 const checkMotion = async (browser) => {
   const page = await browser.newPage({ viewport: { width: 1366, height: 768 }, reducedMotion: 'reduce' });
   page.on('pageerror', (error) => errors.push(error.message));
+  page.setDefaultTimeout(6500);
   await page.goto(origin + paths.home.en);
   const button = page.getByRole('button', { name: 'Pause animation' });
   await button.waitFor({ timeout: 15000 });
-  const observatory = { clip: { x: 780, y: 100, width: 480, height: 550 } };
-  const picnic = { clip: { x: 106, y: 100, width: 480, height: 550 } };
-  const changed = async (view) => {
-    const before = await page.screenshot(view);
-    await page.waitForTimeout(350);
-    return !before.equals(await page.screenshot(view));
+  const paused = async () =>
+    assert.deepEqual(await watchPlayback(page), { draws: 0, animations: 0 }, 'The scene kept playing');
+  const at = async (id) => {
+    await page.locator(`[data-shot="${id}"].active ${id === 'home' ? '.launch' : 'h2'}`).waitFor();
+    assert.equal(await page.locator('[data-shot] h2:visible, .launch:visible').count(), 1);
   };
-
   assert.equal(await button.getAttribute('aria-pressed'), 'true');
-  assert.deepEqual(await watchPlayback(page), { draws: 0, animations: 0 }, 'The scene moved with reduced motion on');
-  const first = await page.screenshot(observatory);
-  await page.getByRole('link', { name: 'Experience', exact: true }).click();
-  const tracks = { clip: { x: 835, y: 440, width: 300, height: 200 } };
-  const tram = await page.screenshot(tracks);
-  await button.evaluate(
-    (toggle) =>
-      new Promise((resolve) => {
-        const requestFrame = window.requestAnimationFrame;
-        const frameStart = performance.now() - 2;
-        window.requestAnimationFrame = (draw) =>
-          requestFrame(() => {
-            window.requestAnimationFrame = requestFrame;
-            draw(frameStart);
-            toggle.click();
-            resolve();
-          });
-        toggle.click();
-      }),
-  );
-  assert.ok(tram.equals(await page.screenshot(tracks)), 'An early first frame displaced the tram');
-
-  await page.getByRole('link', { name: 'Contact', exact: true }).click();
-  assert.ok(await page.locator('#contact h2').evaluate((title) => title.getBoundingClientRect().top < innerHeight));
-  assert.deepEqual(
-    await watchPlayback(page),
-    { draws: 0, animations: 0 },
-    'The scene kept moving after a section jump',
-  );
-  assert.ok(!first.equals(await page.screenshot(observatory)), 'The scene did not change at Contact');
-
+  await paused();
+  const view = { clip: { x: 780, y: 100, width: 480, height: 550 } };
+  const home = await page.screenshot(view);
+  await page.locator('.career').click();
+  await at('stop-0');
+  assert.ok(!home.equals(await page.screenshot(view)), 'The observatory did not change on launch');
+  assert.equal(await page.locator('.rack').isVisible(), false);
+  assert.equal(await page.locator('.route a').count(), 5);
+  await page.locator('[data-choice=stop-1]').click();
+  await at('stop-1');
+  await page.locator('.copy [popovertarget=log-1]').click();
+  await page.keyboard.press('ArrowRight');
+  await at('stop-1');
+  assert.ok(await page.locator('#log-1 .entry').first().isVisible());
+  assert.equal(await page.locator('#log-1 a').getAttribute('href'), paths.resume.en);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowRight');
+  await at('stop-2');
+  await page.goBack();
+  await at('stop-1');
+  await paused();
+  await page.locator('.home').click();
+  await at('home');
+  await page.locator('.arcade').click();
+  await at('sloparty');
+  assert.equal(await page.locator('.route').isVisible(), false);
+  await page.locator('[data-toy=sloparty]').click();
+  assert.ok(await page.locator('#score').isVisible());
+  await page.locator('[data-choice=dotfiles]').click();
+  await at('dotfiles');
+  await page.locator('[data-toy=dotfiles]').click();
+  assert.equal(await page.locator('html.crt').count(), 1);
+  await page.locator('[data-choice=importers]').click();
+  await at('importers');
+  assert.equal(await page.locator('html.crt').count(), 0);
+  await page.locator('[data-toy=importers]').click();
+  await page.locator('#score').waitFor();
+  assert.match(await page.locator('#score').textContent(), /\b([1-9]|1[0-9]|20)!$/);
+  await page.locator('#next').click();
+  await at('sloparty');
+  await page.locator('.mail').click();
+  await at('contact');
+  await paused();
   await button.click();
-  assert.equal(await changed(picnic), true, 'Play did not restart the scene');
+  assert.ok((await watchPlayback(page)).draws > 0, 'Play did not restart the scene');
+  await page.locator('.shortcut[href="#experience"]').click();
+  await page.locator('html[data-travel=launch]').waitFor({ state: 'attached' });
   await button.click();
-  assert.deepEqual(await watchPlayback(page), { draws: 0, animations: 0 }, 'Pause did not stop the scene');
-
+  await at('stop-0');
+  await paused();
   await page.setViewportSize(phone);
-  const copy = page.locator('#sloparty .lead');
-  await copy.evaluate((text) => text.scrollIntoView({ block: 'center' }));
-  const visible = await copy.screenshot();
-  await page.locator('canvas').evaluate((canvas) => (canvas.style.visibility = 'hidden'));
-  assert.ok(visible.equals(await copy.screenshot()), 'The planet covers the project text on a phone');
+  await page.locator('.home').click();
+  await page.locator('.arcade').click();
+  await at('sloparty');
+  assert.ok(
+    await page.locator('#sloparty .lead').evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return r.bottom < innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
+    }),
+    'The project text is covered on a phone',
+  );
+  await page.locator('#sloparty .info').click();
+  await page.locator('#manual-sloparty .close').click();
+  await page.locator('.language').click();
+  await page.locator('#motion').waitFor();
+  await at('sloparty');
+  assert.equal(await page.locator('html').getAttribute('lang'), 'pt-BR');
   await page.close();
 };
 
 const checkAtlas = async (browser, viewport, path) => {
-  const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+  const page = await browser.newPage({ viewport, hasTouch: viewport === phone, reducedMotion: 'reduce' });
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(origin + path);
   await page.locator('#motion').waitFor();
@@ -106,6 +130,30 @@ const checkAtlas = async (browser, viewport, path) => {
         document.querySelector('h1').getBoundingClientRect().bottom,
     );
     await page.setViewportSize(phone);
+  }
+  await page.evaluate(() => document.fonts.ready);
+  assert.ok(
+    await page.locator('.launch .arcade').evaluate((key) => {
+      const label = [...key.childNodes].find((node) => node.nodeType === Node.TEXT_NODE && node.textContent.trim());
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      return range.getBoundingClientRect().left > key.querySelector('svg').getBoundingClientRect().right;
+    }),
+    'The controller icon touches the project label',
+  );
+  if (viewport === phone) {
+    await page.locator('.arcade').click();
+    const { x, y, width, height } = await page.locator('#sloparty .lead').boundingBox();
+    const touch = await page.context().newCDPSession(page);
+    for (let i = 0; i <= 6; i++) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: i ? 'touchMove' : 'touchStart',
+        touchPoints: [{ x: x + width * (0.8 - 0.1 * i), y: y + height / 2 }],
+      });
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await page.locator('#dotfiles h2').waitFor({ timeout: 3000 });
+    await touch.detach();
   }
   const count = page.locator('[data-count]');
   for (const [index, stop] of ['top', 'sloparty', 'dotfiles', 'importers'].entries()) {

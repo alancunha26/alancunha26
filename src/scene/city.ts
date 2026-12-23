@@ -1,3 +1,5 @@
+import { astronautHead, suit, sleeve } from './astronaut';
+import { rocketBody, jet, smallWorld } from './spacecraft';
 import { Matrix4, Vector3 } from 'three';
 import { direction, RADIUS, sites, standing, stopLongitude, TRACK_LIFT, type Site, type Spot } from './globe';
 import { dice } from './dice';
@@ -257,6 +259,16 @@ const buildSaturn = () => {
 
 /** Everything the scene shows except the cats. */
 export const buildCity = () => ({
+  alan: astronautHead(),
+  suit: suit(),
+  sleeve: sleeve(),
+  rocket: rocketBody(),
+  flame: jet(),
+  world0: smallWorld(0),
+  world1: smallWorld(1),
+  world2: smallWorld(2),
+  world3: smallWorld(3),
+  world4: smallWorld(4),
   ground: buildGround(),
   tram: buildTram(),
   die: buildDie(),

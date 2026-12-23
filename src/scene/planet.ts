@@ -1,3 +1,4 @@
+import { Alan } from './alan';
 import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Vector3, type Camera } from 'three';
 import { Cat, type CatOptions, type CatShapes } from './cats';
 import type { City } from './city';
@@ -72,6 +73,7 @@ const ease = (value: number) => {
 
 export class Planet extends Group {
   readonly cats: Cat[] = [];
+  readonly alan: Alan;
   private readonly residentOf = new Map<Cat, { site: Vector3; other: Vector3; size: number }>();
   private readonly material = createInkMaterial();
   private readonly tram: Mesh;
@@ -84,6 +86,13 @@ export class Planet extends Group {
   private readonly petals: Mesh[];
   private readonly lampSpots = lamps.map(({ site, at }) => new Vector3(...at).applyMatrix4(standing(site)));
   private tramLongitude = 24;
+  private partyStart = -10;
+  private rolledAt = -10;
+
+  activate(index: number, time: number) {
+    if (index === 1) this.partyStart = time;
+    if (index === 3) this.rolledAt = time;
+  }
 
   constructor(city: City, shapes: CatShapes) {
     super();
@@ -101,6 +110,14 @@ export class Planet extends Group {
     const movers = [this.tram, this.die, this.disco, this.balloons, this.satellite, ...this.clouds, ...this.pages, ...this.petals];
     for (const mesh of movers) mesh.matrixAutoUpdate = false;
     this.add(solid('ground'), ...movers);
+    this.alan = new Alan(city);
+    this.alan.applyMatrix4(
+      standing(sites.observatory)
+        .multiply(new Matrix4().makeTranslation(-1.24, FLOOR + 0.03, 1.53))
+        .multiply(new Matrix4().makeRotationY(0.43)),
+    );
+    this.alan.scale.setScalar(1.18);
+    this.add(this.alan);
     lamps.forEach(({ tone }, i) => light.uLampColors.value[i]!.copy(ink(tone)));
 
     for (const resident of residents) {
@@ -132,9 +149,28 @@ export class Planet extends Group {
     this.tramLongitude = drift + gap * (1 - (1 - follow) ** (step * 12));
     this.place(this.tram, { lat: 0, lon: this.tramLongitude }, [0, TRACK_LIFT + 0.03 + Math.abs(Math.sin(time * 9)) * 0.008, 0]);
 
-    this.place(this.die, sites.importers, [0.55, FLOOR + 2.7 + Math.sin(time * 1.1) * 0.1, -0.9], [time * 0.5, time * 0.7, 0]);
-    this.place(this.disco, sites.sloparty, [1.55, 2.75 + Math.sin(time) * 0.03, -0.4], [0, time * 0.9, 0], 1.1);
-    this.place(this.balloons, sites.sloparty, [-1.72, FLOOR, 1], [Math.sin(time * 0.9) * 0.05, 0, Math.sin(time * 0.7) * 0.07]);
+    const party = Math.min(1, Math.max(0, 1 - (time - this.partyStart) / 3.5));
+    const roll = Math.max(0, 1 - (time - this.rolledAt) / 1.55);
+    this.place(
+      this.die,
+      sites.importers,
+      [0.55, FLOOR + 2.7 + Math.sin(time * 1.1) * 0.1 + roll * Math.abs(Math.sin(roll * 10)) * 1.12, -0.9 + roll * 2],
+      [time * 0.5 - roll * 25, time * 0.7 - roll * 16, 0],
+      1 + roll * 0.62,
+    );
+    this.place(
+      this.disco,
+      sites.sloparty,
+      [1.55, 2.75 + Math.sin(time) * 0.03, -0.4],
+      [0, time * 0.9 - 24 * party, 0],
+      1.1 + party * 0.65,
+    );
+    this.place(
+      this.balloons,
+      sites.sloparty,
+      [-1.72, FLOOR + Math.abs(Math.sin(party * 16)) * party * 0.7, 1],
+      [Math.sin(time * 0.9) * 0.05, 0, Math.sin(time * 0.7) * 0.07],
+    );
     this.pages.forEach((page, i) => {
       const t = (time * 0.11 + i / PAGES) % 1;
       const arc = Math.sin(t * Math.PI);
@@ -148,6 +184,9 @@ export class Planet extends Group {
     });
 
     const center = direction(focus);
+    this.alan.visible = focus.lat > 54;
+    this.alan.scale.setScalar(1.18 * ease((focus.lat - 54) / 25));
+    if (this.alan.visible) this.alan.update(time, pointer);
     const atPicnic = ease((direction(sites.picnic).dot(center) - 0.45) * 4);
     this.petals.forEach((petal, i) => {
       if (!atPicnic) {
@@ -192,7 +231,8 @@ export class Planet extends Group {
     }
     this.lampSpots.forEach((spot, i) => {
       seen.copy(spot).applyMatrix4(this.matrixWorld);
-      light.uLamps.value[i]!.set(seen.x, seen.y, seen.z, lamps[i]!.reach);
+      const beat = i === 1 || i === 2 ? party * (2 + Math.sin(time * 10 + i * 3)) : 0;
+      light.uLamps.value[i]!.set(seen.x, seen.y, seen.z, lamps[i]!.reach + beat);
     });
   }
 }

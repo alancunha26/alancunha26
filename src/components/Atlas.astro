@@ -13,7 +13,7 @@ const { projects } = getProfile(locale);
 const stops = [
   { id: 'home', label: ui.observatory, href: '#top' },
   ...projects.map(({ id, name }) => ({ id, label: name, href: '#' + id })),
-  { id: 'stop-0', label: ui.experience, href: '#experience' },
+  { id: 'orbit', label: ui.flight, href: '#experience' },
   { id: 'contact', label: ui.contact, href: '#contact' },
 ];
 ---

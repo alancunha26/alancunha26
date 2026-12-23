@@ -7,6 +7,7 @@ import { DEGREE, RADIUS, type Site } from './globe';
 import { light, Outline, Shadow } from './ink';
 import { color } from './palette';
 import { Planet, toGeometry } from './planet';
+import { Orbit, type Flight } from './flight';
 import { Sky } from './sky';
 
 /** One camera position. The planet turns so that `site` faces the viewer. */
@@ -76,8 +77,9 @@ export class Stage {
     private readonly renderer: WebGLRenderer,
     private readonly planet: Planet,
     private readonly sky: Sky,
+    private readonly orbit: Orbit,
   ) {
-    this.scene.add(planet, sky);
+    this.scene.add(planet, sky, orbit);
     this.scene.matrixWorldAutoUpdate = true;
   }
 
@@ -87,7 +89,12 @@ export class Stage {
     renderer.autoClear = false;
     renderer.setClearColor(0, 0);
     const [city, cats] = await Promise.all([loadCity(), loadCats()]);
-    return new Stage(renderer, new Planet(city, cats), new Sky(toGeometry(city.moon), toGeometry(city.saturn)));
+    return new Stage(
+      renderer,
+      new Planet(city, cats),
+      new Sky(toGeometry(city.moon), toGeometry(city.saturn)),
+      new Orbit(city, cats),
+    );
   }
 
   resize(width: number, height: number, ratio: number) {
@@ -161,6 +168,8 @@ export class Stage {
 
   draw(shot: Shot, time: number, step: number) {
     const { closeness, follow, frame } = shot;
+    this.planet.visible = this.sky.moon.visible = this.sky.saturn.visible = true;
+    this.orbit.visible = false;
     this.aim(shot);
     this.planet.update(time, step, { camera: this.camera, focus: shot, closeness, follow, pointer: this.pointer });
     this.sky.update(time, shot.lon * DEGREE, this.size.density);
@@ -169,6 +178,54 @@ export class Stage {
     this.shadow.render(this.renderer, this.scene, this.focus, Math.min(11.5, frame * 0.8));
     this.sky.visible = true;
     this.outline.render(this.renderer, this.scene, this.camera);
+  }
+
+  fly(flight: Flight, time: number, center = false) {
+    const { width, height, density } = this.size;
+    const narrow = this.clearing.height < 1;
+    const span = center
+      ? 7.35
+      : narrow
+        ? Math.max(14.7, (6.75 * height) / width)
+        : Math.max(8.15, (11.7 * height) / width);
+    const distance = span / (2 * Math.tan((FIELD * DEGREE) / 2));
+    this.focus.set(0, 0, 0);
+    this.camera.position.set(0, 0, distance);
+    this.camera.lookAt(this.focus);
+    this.camera.near = 1;
+    this.camera.far = distance + 128;
+    this.camera.setViewOffset(
+      width,
+      height,
+      narrow || center ? 0 : -0.198 * width,
+      (narrow ? 0.212 : 0.061) * height,
+      width,
+      height,
+    );
+    this.camera.updateMatrixWorld();
+    this.planet.visible = this.sky.moon.visible = this.sky.saturn.visible = false;
+    this.orbit.visible = true;
+    this.orbit.update(flight, time, this.pointer);
+    for (const lamp of light.uLamps.value) lamp.set(0, 0, 0, 0);
+    const { from, to, progress } = flight;
+    this.sky.update(time, (from + (to - from) * progress) * 0.86, density);
+    this.outline.width = (narrow ? 1.34 : 1.82) * density;
+    this.sky.visible = false;
+    this.shadow.render(this.renderer, this.scene, this.focus, 5);
+    this.sky.visible = true;
+    this.outline.render(this.renderer, this.scene, this.camera);
+  }
+
+  activateProject(index: number, time: number) {
+    this.planet.activate(index, time);
+  }
+
+  overAlan(pointer: { x: number; y: number }) {
+    const head = this.planet.alan.head.getWorldPosition(new Vector3()).project(this.camera);
+    return Math.hypot((head.x - pointer.x) * this.camera.aspect, head.y - pointer.y) < 0.21;
+  }
+  wave(time: number) {
+    this.planet.alan.wave(time);
   }
 
   resident(index: number) {

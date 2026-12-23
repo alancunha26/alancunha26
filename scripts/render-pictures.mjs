@@ -33,9 +33,11 @@ const tasks = {
   previews: () =>
     Promise.all(
       locales.map(async (locale) => {
-        const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+        const page = await browser.newPage({ viewport: { width: 1200, height: 630 }, reducedMotion: 'reduce' });
         await page.goto(origin + paths.home[locale]);
-        await page.addStyleTag({ content: 'header, .motion, .album, .intro, .explore, #pet, astro-dev-toolbar { display: none !important }' });
+        await page.addStyleTag({
+          content: 'header, .motion, .album, .intro, .launch, #pet, astro-dev-toolbar { display: none !important }',
+        });
         await page.waitForSelector('html[data-scene="ready"]', { state: 'attached' });
         await page.waitForTimeout(3000);
         await page.screenshot({ path: join(root, 'public', previewImage[locale]) });
@@ -53,7 +55,7 @@ const tasks = {
   atlas: async () => {
     const scenes = await openScenes();
     const save = (name, url) => writeFileSync(join(root, 'public', name), decode(url));
-    const names = ['home', 'sloparty', 'dotfiles', 'importers', 'stop-0', 'contact'];
+    const names = ['home', 'sloparty', 'dotfiles', 'importers', 'orbit', 'contact'];
     const places = await scenes.evaluate((module, ids) => module.destinations(ids), names);
     places.forEach((place, i) => save(`map-${names[i]}.webp`, place));
     for (const coat of ['seal', 'calico', 'lilac', 'lynx']) {
@@ -95,13 +97,16 @@ const tasks = {
   /** The four links in README.md. */
   postcards: () =>
     Promise.all(
-      Object.entries({ sloparty: 'Sloparty', dotfiles: 'Dotfiles', importers: 'Rulebook importers', 'stop-1': 'Resume' }).map(
-        async ([shot, caption]) => {
-          const scenes = await openScenes();
-          const card = await scenes.evaluate((module, [name, text]) => module.postcard(name, text), [shot, caption]);
-          writeFileSync(join(root, `readme/${caption.split(' ')[0].toLowerCase()}.webp`), decode(card));
-        },
-      ),
+      Object.entries({
+        sloparty: 'Sloparty',
+        dotfiles: 'Dotfiles',
+        importers: 'Rulebook importers',
+        orbit: 'Resume',
+      }).map(async ([shot, caption]) => {
+        const scenes = await openScenes();
+        const card = await scenes.evaluate((module, [name, text]) => module.postcard(name, text), [shot, caption]);
+        writeFileSync(join(root, `readme/${caption.split(' ')[0].toLowerCase()}.webp`), decode(card));
+      }),
     ),
 
   /** The animation at the top of README.md. */

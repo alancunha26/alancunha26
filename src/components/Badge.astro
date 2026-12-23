@@ -1,0 +1,79 @@
+---
+interface Props {
+  name: 'sloparty' | 'importers' | 'dotfiles' | 'rocket' | 'mail' | 'map';
+}
+const { name } = Astro.props;
+---
+
+<svg
+  class="badge"
+  viewBox="0 0 100 100"
+  fill="none"
+  stroke="#1b1637"
+  stroke-linejoin="round"
+  stroke-linecap="round"
+  stroke-width="4"
+  aria-hidden="true"
+>
+  {name === 'rocket' && (
+    <g transform="rotate(36 50 50)">
+      <path fill="#ffab37" d="M36 68Q30 83 50 99Q70 80 64 68Z" />
+      <path fill="#fffac5" stroke="none" d="M44 72Q40 79 50 91Q60 79 56 72Z" />
+      <path fill="#f64b63" d="M37 39Q10 44 17 79L44 62H56L83 79Q90 44 63 39" />
+      <path fill="#6b5587" d="M39 61H61L64 73H36Z" />
+      <path fill="#fff5db" d="M34 65Q17 24 50 3Q83 24 66 65Z" />
+      <path stroke="none" fill="#d1bdde" d="M54 10Q76 27 65 63H54Q69 34 54 10Z" />
+      <path fill="#ff6672" d="M32 24Q36 12 50 3Q64 12 68 24Z" />
+      <circle cx="50" cy="43" r="13" fill="#ffbc47" />
+      <circle cx="50" cy="43" r="8" stroke-width="2" fill="#5cdfff" />
+      <path d="M46 43L50 39" stroke="white" stroke-width="3" />
+    </g>
+  )}
+  {name === 'sloparty' && (
+    <g transform="rotate(-13 50 50)">
+      <path d="M52 35Q37 6 66 9Q81 10 80 4" stroke-width="6" />
+      <path d="M32 28H68Q86 28 91 57L95 74Q97 92 80 89L64 78H36L20 89Q3 92 5 74L9 57Q14 28 32 28Z" fill="#967abe" />
+      <path d="M32 22H68Q86 22 91 51L95 68Q97 86 80 83L64 72H36L20 83Q3 86 5 68L9 51Q14 22 32 22Z" fill="#fff6dd" />
+      <path d="M26 37H36V46H45V56H36V65H26V56H17V46H26Z" stroke-width="3" fill="#565289" />
+      <circle cx="77" cy="44" r="7" fill="#fa5a78" stroke-width="3" />
+      <circle cx="62" cy="55" r="7" fill="#35d4d9" stroke-width="3" />
+      <path d="M47 31h7M48 63h4" stroke-width="3" />
+    </g>
+  )}
+  {name === 'dotfiles' && (
+    <g transform="rotate(6 50 50)">
+      <rect x="8" y="15" width="84" height="62" rx="8" fill="#c9e2f1" />
+      <rect x="15" y="22" width="70" height="47" rx="4" fill="#353859" />
+      <path d="m24 33 10 9-10 9m15 0h7" stroke="#71ffd4" />
+      <path d="M52 60V39l8 6h9l7-6v21Z" fill="#c499ff" stroke-width="3" />
+      <path d="M60 52v2m9-2v2" stroke-width="3" />
+      <path d="M8 76H92L99 87Q97 91 90 91H10Q3 91 1 87Z" fill="#97a5ce" />
+    </g>
+  )}
+  {name === 'importers' && (
+    <g transform="rotate(-8 50 50)">
+      <path d="M50 5 90 27V73L50 95 10 73V27Z" fill="#ecbdff" />
+      <path d="M10 27 50 18 90 27 78 66 50 95 22 66Z" fill="#9667db" stroke-width="3" />
+      <path d="M50 18 22 66H78Z" fill="#fff1bb" stroke-width="3" />
+      <path d="M50 5V18M10 73 22 66M90 73 78 66" stroke-width="3" />
+      <path d="M39 48q4-7 8 0 1 4-9 11h10M56 45q-5 0-5 7t5 7q5 0 5-7t-5-7" stroke-width="3.5" />
+    </g>
+  )}
+  {name === 'map' && (
+    <g transform="rotate(-12 50 50)">
+      <path d="M7 24 35 12 65 25 93 13V77L65 89 35 76 7 88Z" fill="#ffe7a1" />
+      <path d="M35 12V76L65 89V25Z" stroke-width="3" fill="#edac67" />
+      <path d="M16 62Q26 39 44 56T84 37" stroke-dasharray="2 8" />
+      <path d="M10 70Q23 50 36 67L36 75 10 85" stroke="none" fill="#86d6bd" />
+      <path d="m73 29 11 13m0-13-11 13" stroke="#e04a53" stroke-width="7" />
+    </g>
+  )}
+  {name === 'mail' && (
+    <g transform="rotate(9 50 50)">
+      <rect x="6" y="23" rx="5" width="88" height="57" fill="#fff1c9" />
+      <path d="M9 23 50 56 91 23" fill="#ffcea4" />
+      <path d="M9 76 40 50M91 76 60 50" />
+      <path fill="#fb6276" d="M50 43C30 28 24 57 50 67 76 57 70 28 50 43Z" />
+    </g>
+  )}
+</svg>

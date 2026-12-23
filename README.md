@@ -2,7 +2,7 @@
 
 I have built web and mobile apps for a living since 2018. After hours it's multiplayer games and tools.
 
-My website, **[alancunha.com](https://alancunha.com)**, is a small planet where my four cats live. Every project and every job has a spot on it. Também em [português](https://alancunha.com/pt-br).
+On **[alancunha.com](https://alancunha.com)**, pick a [game cartridge](https://alancunha.com/#projects) to explore my projects or [catch a rocket](https://alancunha.com/#experience) to see where I've worked. Find all four of my cats to unlock a wallpaper. Também em [português](https://alancunha.com/pt-br).
 
 <a href="https://sloparty.com"><img src="readme/sloparty.webp" width="49%" alt="Sloparty: party games to play with friends, each on your own screen."></a>
 <a href="https://github.com/alancunha26/Dotfiles"><img src="readme/dotfiles.webp" width="49%" alt="Dotfiles: my Arch Linux desktop in one repo, with Tokyo Night everywhere."></a>

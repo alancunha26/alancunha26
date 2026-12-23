@@ -1,0 +1,73 @@
+---
+import type { Project } from '../data/profile';
+import type { Ui } from '../i18n/ui';
+import Badge from './Badge.astro';
+import Icon from './Icon.astro';
+interface Props {
+  projects: Project[];
+  ui: Ui;
+}
+const { projects, ui } = Astro.props;
+---
+
+<section id="projects" data-area="arcade">
+  {projects.map(({ id, name, summary, stack, link, detail }, i) => (
+    <article data-shot={id} id={id}>
+      <div class="copy">
+        <div class="kicker">
+          <span>0{i + 1}</span> {ui.projects} <i></i>
+        </div>
+        <h2>{name}</h2>
+        <p class="lead">{summary}</p>
+        <div class="actions">
+          {link && (
+            <a class="key" href={link.href}>
+              {link.label} <Icon name="outbound" />
+            </a>
+          )}
+          <button class:list={[link ? 'info' : 'key']} popovertarget={'manual-' + id}>
+            {ui.more} {link ? '＋' : '↗'}
+          </button>
+        </div>
+      </div>
+      <button class="toy" data-toy={id} aria-pressed={id === 'dotfiles' ? 'false' : undefined}>
+        <Badge name={id} />
+        {[ui.party, ui.palette, ui.roll][i]}
+      </button>
+      <div class="manual" id={'manual-' + id} popover="auto" role="dialog" aria-labelledby={'label-' + id}>
+        <button popovertarget={'manual-' + id} popovertargetaction="hide" class="close" aria-label={ui.close}>
+          ×
+        </button>
+        <Badge name={id} />
+        <h3 id={'label-' + id}>{name}</h3>
+        <p>{detail}</p>
+        <ul>
+          {stack.map((skill) => (
+            <li>{skill}</li>
+          ))}
+        </ul>
+        {link && (
+          <a class="key" href={link.href}>
+            {link.label}
+            <Icon name="outbound" />
+          </a>
+        )}
+      </div>
+    </article>
+  ))}
+  <nav class="rack" aria-label={ui.projectSelect}>
+    <div class="rack-label">{ui.projectSelect}</div>
+    {projects.map(({ id, name }, i) => (
+      <a class="cart" data-choice={id} href={'#' + id} aria-label={name}>
+        <span class="plastic">
+          <i></i>
+          <b>0{i + 1}</b>
+          <span class="sticker">
+            <Badge name={id} />
+          </span>
+        </span>
+      </a>
+    ))}
+  </nav>
+  <output id="score" data-result={ui.rollResult} hidden></output>
+</section>
