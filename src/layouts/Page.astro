@@ -1,26 +1,42 @@
 ---
 import '../styles/base.css';
-import { person } from '../data/profile';
+import PersonSchema from '../components/PersonSchema.astro';
+import { absolute, alternates, otherLocale, paths, type Locale, type PageId } from '../i18n/routes';
 
 interface Props {
+  locale: Locale;
   title: string;
   description: string;
+  /** The page id when the page exists in every language. It adds the hreflang links and the JSON-LD. */
+  page?: PageId;
+  /** The path or URL of the link preview image. */
+  image?: string;
 }
 
-const { title, description } = Astro.props;
+const { locale, title, description, page, image = '/og.png' } = Astro.props;
 // `build.format: 'file'` puts `.html` in the pathname, but the public address has none.
-const path = Astro.url.pathname.replace(/(index)?\.html$/, '');
+const canonical = absolute(page ? paths[page][locale] : Astro.url.pathname.replace(/\.html$/, ''));
+const ogLocale = (value: Locale) => (value === 'en' ? 'en_US' : 'pt_BR');
 ---
 
 <!doctype html>
-<html lang="en">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={new URL(path, person.site)} />
+    <link rel="canonical" href={canonical} />
+    {page && alternates(page).map(({ lang, url }) => <link rel="alternate" hreflang={lang} href={url} />)}
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:image" content={absolute(image)} />
+    <meta property="og:locale" content={ogLocale(locale)} />
+    {page && <meta property="og:locale:alternate" content={ogLocale(otherLocale(locale))} />}
     <meta name="theme-color" content="#191b29" />
+    {page && <PersonSchema locale={locale} page={page} />}
     <slot name="head" />
   </head>
   <body>

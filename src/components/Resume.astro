@@ -1,0 +1,393 @@
+---
+import { getProfile, type Role } from '../data/profile';
+import { getMeta } from '../i18n/meta';
+import { paths, resumePdf, type Locale } from '../i18n/routes';
+import { getUi } from '../i18n/ui';
+import Page from '../layouts/Page.astro';
+import LanguageSwitch from './LanguageSwitch.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { education, person, projects, roles, skills } = getProfile(locale);
+const ui = getUi(locale);
+
+const jobs: { company: string; about: string; roles: Role[] }[] = [];
+for (const role of roles) {
+  const previous = jobs.at(-1);
+  if (previous?.company === role.company) previous.roles.push(role);
+  else jobs.push({ company: role.company, about: role.about, roles: [role] });
+}
+
+const readable = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
+---
+
+<Page locale={locale} page="resume" {...getMeta('resume', locale)}>
+  <div class="page">
+    <nav class="screen-only" aria-label={ui.resumeLinks}>
+      <a href={paths.home[locale]}>{ui.home}</a>
+      <a href={resumePdf[locale]}>{ui.resumePdf}</a>
+      <LanguageSwitch locale={locale} page="resume" />
+    </nav>
+
+    <main>
+      <header>
+        <h1>{person.name}</h1>
+        <p class="headline">{person.title}, <span>{person.location}</span></p>
+        <ul class="contact">
+          <li><a href={`mailto:${person.email}`}>{person.email}</a></li>
+          <li class="print-only"><a href={person.site}>{readable(person.site)}</a></li>
+          <li><a href={person.github}>{readable(person.github)}</a></li>
+          <li><a href={person.linkedin}>{readable(person.linkedin)}</a></li>
+        </ul>
+        <p class="intro">{person.intro}</p>
+      </header>
+
+      <section>
+        <h2>{ui.experience}</h2>
+        <div class="entries">
+          {
+            jobs.map((job) => (
+              <article>
+                <h3>
+                  {job.company}
+                  <span class="about">{job.about}</span>
+                </h3>
+                {job.roles.map((role) => (
+                  <div class="role">
+                    <h4>{role.title}</h4>
+                    <p class="period">
+                      <time datetime={role.start}>{role.from}</time> {role.joiner}{' '}
+                      {role.end === 'present' ? role.to : <time datetime={role.end}>{role.to}</time>}
+                    </p>
+                    {role.highlights.length > 0 && (
+                      <ul class="highlights">
+                        {role.highlights.map((highlight) => (
+                          <li>{highlight}</li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                ))}
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section>
+        <h2>{ui.skills}</h2>
+        <dl class="skills">
+          {
+            Object.entries(skills).map(([group, names]) => (
+              <div>
+                <dt>{group}</dt>
+                <dd>{names.join(', ')}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </section>
+
+      <section>
+        <h2>{ui.projects}</h2>
+        <div class="entries">
+          {
+            projects.map((project) => (
+              <article>
+                <h3>
+                  {project.link ? <a href={project.link.href}>{project.name}</a> : project.name}
+                  {project.link && <span class="about print-only">{readable(project.link.href)}</span>}
+                </h3>
+                <p>{project.summary}</p>
+                <p class="stack">{project.stack.join(', ')}</p>
+              </article>
+            ))
+          }
+        </div>
+      </section>
+
+      <section>
+        <h2>{ui.education}</h2>
+        <article class="role">
+          <h3>{education.school}</h3>
+          <p class="period"><time datetime={education.year}>{education.year}</time></p>
+          <p class="degree">{education.degree}</p>
+        </article>
+      </section>
+    </main>
+  </div>
+</Page>
+
+<style>
+  .page {
+    max-width: 66rem;
+    margin-inline: auto;
+    padding: 1.5rem var(--gutter) 5rem;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0.5rem 1.5rem;
+    margin-bottom: clamp(2.5rem, 7vw, 5rem);
+  }
+
+  h1 {
+    font-size: clamp(2.5rem, 1.4rem + 5.5vw, 5rem);
+  }
+
+  h2 {
+    font-size: 1.375rem;
+  }
+
+  h3,
+  h4 {
+    font-family: var(--body);
+    line-height: 1.4;
+  }
+
+  h3 {
+    font-size: 1.1875rem;
+    font-weight: 700;
+  }
+
+  h4 {
+    font-size: 1rem;
+    font-weight: 600;
+  }
+
+  .headline {
+    margin-top: 1rem;
+    font-size: 1.1875rem;
+    font-weight: 600;
+  }
+
+  .headline span {
+    display: inline-block;
+  }
+
+  .contact {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.5rem;
+    margin-top: 0.5rem;
+  }
+
+  .intro {
+    max-width: 40rem;
+    margin-top: 1rem;
+  }
+
+  section {
+    display: grid;
+    gap: 1.25rem;
+    margin-top: 3.5rem;
+  }
+
+  .entries {
+    display: grid;
+    gap: 2rem;
+  }
+
+  .about,
+  .period,
+  .stack {
+    color: var(--muted);
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+
+  .about {
+    margin-left: 0.5rem;
+  }
+
+  .role {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    column-gap: 1.5rem;
+  }
+
+  h3 + .role {
+    margin-top: 0.25rem;
+  }
+
+  .role + .role {
+    margin-top: 1rem;
+  }
+
+  .highlights,
+  .degree {
+    grid-column: 1 / -1;
+  }
+
+  .highlights {
+    max-width: 42rem;
+    margin-top: 0.25rem;
+    padding-left: 1.125rem;
+    list-style: disc;
+  }
+
+  .highlights li::marker {
+    color: var(--violet);
+  }
+
+  .skills {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .skills div {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+  }
+
+  dt {
+    font-weight: 600;
+  }
+
+  dd {
+    margin: 0;
+  }
+
+  article p {
+    max-width: 42rem;
+  }
+
+  @media screen {
+    .print-only {
+      display: none;
+    }
+  }
+
+  @media screen and (max-width: 30rem) {
+    .about:not(.print-only) {
+      display: block;
+      margin-left: 0;
+    }
+
+    .role {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media screen and (min-width: 56rem) {
+    section {
+      grid-template-columns: 11rem 1fr;
+    }
+  }
+
+  @page {
+    size: A4;
+    margin: 10mm 15mm;
+  }
+
+  @media print {
+    :global(:root) {
+      color-scheme: light;
+      --night: #fff;
+      --text: #1a1b26;
+      --muted: #474b63;
+      --violet: #474b63;
+      --cyan: #1a1b26;
+    }
+
+    :global(html) {
+      font-size: 9.5pt;
+      line-height: 1.3;
+    }
+
+    .screen-only {
+      display: none;
+    }
+
+    .page {
+      max-width: none;
+      padding: 0;
+    }
+
+    a {
+      text-decoration: none;
+    }
+
+    h1 {
+      font-size: 22pt;
+    }
+
+    h2 {
+      font-size: 11.5pt;
+      break-after: avoid;
+    }
+
+    h3,
+    .headline {
+      font-size: 10.5pt;
+    }
+
+    h3 {
+      break-after: avoid;
+    }
+
+    .about,
+    .period,
+    .stack {
+      font-size: 9.5pt;
+    }
+
+    .headline,
+    .intro {
+      margin-top: 1.5mm;
+    }
+
+    .contact {
+      margin-top: 0.5mm;
+      gap: 0 5mm;
+    }
+
+    .intro,
+    .highlights,
+    article p {
+      max-width: none;
+    }
+
+    section {
+      gap: 1.5mm;
+      margin-top: 3.5mm;
+    }
+
+    .entries {
+      gap: 2mm;
+    }
+
+    .role {
+      break-inside: avoid;
+    }
+
+    h3 + .role,
+    .highlights {
+      margin-top: 0;
+    }
+
+    /* Chromium clips the markers at the page margin when the padding is smaller. */
+    .highlights {
+      padding-left: 1.5rem;
+    }
+
+    .role + .role {
+      margin-top: 1mm;
+    }
+
+    .skills {
+      gap: 0;
+    }
+
+    article,
+    .skills {
+      break-inside: avoid;
+    }
+  }
+</style>

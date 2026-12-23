@@ -1,0 +1,15 @@
+---
+import type { HTMLAttributes } from 'astro/types';
+import { otherLocale, paths, type Locale, type PageId } from '../i18n/routes';
+import { getUi } from '../i18n/ui';
+
+interface Props extends Omit<HTMLAttributes<'a'>, 'href' | 'lang' | 'hreflang'> {
+  locale: Locale;
+  page: PageId;
+}
+
+const { locale, page, ...attributes } = Astro.props;
+const other = otherLocale(locale);
+---
+
+<a {...attributes} href={paths[page][other]} lang={other} hreflang={other}>{getUi(other).languageName}</a>

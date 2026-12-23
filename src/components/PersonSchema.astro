@@ -1,18 +1,27 @@
 ---
-import { education, person, roles, skills } from '../data/profile';
+import { getProfile } from '../data/profile';
+import { absolute, paths, type Locale, type PageId } from '../i18n/routes';
 
-const [region, country] = person.location.split(', ');
+interface Props {
+  locale: Locale;
+  page: PageId;
+}
+
+const { locale, page } = Astro.props;
+const { education, person, roles, skills } = getProfile(locale);
 
 const schema = {
   '@context': 'https://schema.org',
   '@type': 'ProfilePage',
+  url: absolute(paths[page][locale]),
+  inLanguage: locale,
   mainEntity: {
     '@type': 'Person',
     name: person.name,
     jobTitle: person.title,
     url: person.site,
     email: person.email,
-    address: { '@type': 'PostalAddress', addressRegion: region, addressCountry: country },
+    address: { '@type': 'PostalAddress', addressRegion: person.region, addressCountry: person.country },
     sameAs: [person.github, person.linkedin],
     knowsAbout: Object.values(skills).flat(),
     alumniOf: { '@type': 'EducationalOrganization', name: education.school },

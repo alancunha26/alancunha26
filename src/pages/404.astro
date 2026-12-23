@@ -1,12 +1,27 @@
 ---
+import { getProfile } from '../data/profile';
+import { paths } from '../i18n/routes';
+import { getUi } from '../i18n/ui';
 import Page from '../layouts/Page.astro';
+
+// The host serves this one file for every unknown address, so it holds both languages.
+const en = getUi('en');
+const pt = getUi('pt-BR');
+const { name } = getProfile('en').person;
 ---
 
-<Page title="Page not found | Alan Cunha" description="This page does not exist. Go back to the home page of Alan Cunha.">
+<Page locale="en" title={`${en.notFound} | ${name}`} description={en.notFoundText}>
   <main>
-    <h1>Page not found</h1>
-    <p>A cat pushed this page off the desk, and there is no gravity to bring it back.</p>
-    <p><a href="/">Go to the home page</a></p>
+    <section>
+      <h1>{en.notFound}</h1>
+      <p>{en.notFoundText}</p>
+      <p><a href={paths.home.en}>{en.goHome}</a></p>
+    </section>
+    <section lang="pt-BR">
+      <h2>{pt.notFound}</h2>
+      <p>{pt.notFoundText}</p>
+      <p><a href={paths.home['pt-BR']}>{pt.goHome}</a></p>
+    </section>
   </main>
 </Page>
 
@@ -14,13 +29,22 @@ import Page from '../layouts/Page.astro';
   main {
     display: grid;
     align-content: center;
-    gap: 1.25rem;
+    gap: 4rem;
     min-height: 100svh;
     padding: var(--gutter);
   }
 
+  section {
+    display: grid;
+    gap: 1.25rem;
+  }
+
   h1 {
     font-size: clamp(2.25rem, 1.2rem + 5vw, 5rem);
+  }
+
+  h2 {
+    font-size: clamp(1.75rem, 1.2rem + 2.5vw, 3rem);
   }
 
   p {

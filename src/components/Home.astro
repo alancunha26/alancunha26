@@ -1,0 +1,47 @@
+---
+import { getProfile } from '../data/profile';
+import { getMeta } from '../i18n/meta';
+import { paths, type Locale } from '../i18n/routes';
+import { getUi } from '../i18n/ui';
+import Page from '../layouts/Page.astro';
+import LanguageSwitch from './LanguageSwitch.astro';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { person, projects } = getProfile(locale);
+const ui = getUi(locale);
+---
+
+<Page locale={locale} page="home" {...getMeta('home', locale)}>
+  <main>
+    <LanguageSwitch locale={locale} page="home" />
+    <h1>{person.name}</h1>
+    <p>{person.title}, {person.location}</p>
+    <p>{person.intro}</p>
+    <h2>{ui.projects}</h2>
+    <ul>
+      {
+        projects.map((project) => (
+          <li>
+            {project.name}
+            {project.link && <a href={project.link.href}>{project.link.label}</a>}
+          </li>
+        ))
+      }
+    </ul>
+    <p><a href={paths.resume[locale]}>{ui.resume}</a></p>
+    <p><a href={`mailto:${person.email}`}>{person.email}</a></p>
+  </main>
+</Page>
+
+<style>
+  main {
+    display: grid;
+    justify-items: start;
+    gap: 1.25rem;
+    padding: var(--gutter);
+  }
+</style>
