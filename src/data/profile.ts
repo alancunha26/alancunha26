@@ -24,7 +24,7 @@ export const person = {
   name: 'Alan Cunha',
   title: 'Senior software engineer',
   location: 'Santa Catarina, Brazil',
-  intro: 'I build web apps, multiplayer games and developer tools. Eight years in, most of it in TypeScript.',
+  intro: 'I have built web and mobile apps for a living since 2018. After hours it's multiplayer games and tools.',
   email: 'alan@alancunha.com',
   site: 'https://alancunha.com',
   github: 'https://github.com/alancunha26',

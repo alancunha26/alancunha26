@@ -1,5 +1,12 @@
 @import '@fontsource/dela-gothic-one/latin-400.css';
-@import '@fontsource-variable/m-plus-2/wght.css';
+
+/* The package stylesheet also declares 118 Japanese subsets, so only the Latin file is loaded here. */
+@font-face {
+  font-family: 'M PLUS 2 Variable';
+  font-display: swap;
+  font-weight: 100 900;
+  src: url('@fontsource-variable/m-plus-2/files/m-plus-2-latin-wght-normal.woff2') format('woff2-variations');
+}
 
 /* Tokyo Night Moon, as in the kitty and Neovim configs in Dotfiles. */
 :root {
