@@ -1,0 +1,29 @@
+---
+import Page from '../layouts/Page.astro';
+---
+
+<Page title="Page not found | Alan Cunha" description="This page does not exist. Go back to the home page of Alan Cunha.">
+  <main>
+    <h1>Page not found</h1>
+    <p>A cat pushed this page off the desk, and there is no gravity to bring it back.</p>
+    <p><a href="/">Go to the home page</a></p>
+  </main>
+</Page>
+
+<style>
+  main {
+    display: grid;
+    align-content: center;
+    gap: 1.25rem;
+    min-height: 100svh;
+    padding: var(--gutter);
+  }
+
+  h1 {
+    font-size: clamp(2.25rem, 1.2rem + 5vw, 5rem);
+  }
+
+  p {
+    max-width: 34rem;
+  }
+</style>
