@@ -35,7 +35,7 @@ const tasks = {
       locales.map(async (locale) => {
         const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
         await page.goto(origin + paths.home[locale]);
-        await page.addStyleTag({ content: 'header, .motion, .actions, .hint, astro-dev-toolbar { display: none !important }' });
+        await page.addStyleTag({ content: 'header, .motion, .actions, .hint, .explore, astro-dev-toolbar { display: none !important }' });
         await page.waitForSelector('html[data-scene="ready"]', { state: 'attached' });
         await page.waitForTimeout(3000);
         await page.screenshot({ path: join(root, 'public', previewImage[locale]) });

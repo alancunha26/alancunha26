@@ -21,9 +21,12 @@ const setStage = async (width: number, height: number, density: number, clearing
 
 /** For browsers without WebGL 2. */
 export const poster = async () => {
-  const { canvas, stage } = await setStage(1600, 1000, 1, { left: 0.42, top: 0, width: 0.58, height: 1, veil: [0.35, 0.53] });
+  const [width, height] = [1600, 1000];
+  const { canvas, stage } = await setStage(width, height, 1, { left: 0.42, top: 0, width: 0.58, height: 1, veil: [0.35, 0.53] });
   stage.draw(shotFor('home'), 4, 1);
-  return canvas.toDataURL('image/webp', 0.88);
+  const { picture, paint } = await openPicture(width, height);
+  paint.drawImage(canvas, 0, 0, width, height);
+  return picture.toDataURL('image/webp', 0.88);
 };
 
 /** The siamese from the opening scene, cropped to its face. */
@@ -66,12 +69,24 @@ export const postcard = async (shot: string, caption: string) => {
   const { canvas, stage } = await setStage(width, height - strip, 1, { left: 0, top: 0, width: 1, height: 1, veil: [-2, -1] });
   for (let i = 0; i < 40; i++) stage.draw(shotFor(shot), 3, 0.1);
   const { picture, paint } = await openPicture(width, height);
-  paint.drawImage(canvas, 0, 0);
+  paint.drawImage(canvas, 0, 0, width, height - strip);
   paint.fillStyle = color.ink;
   paint.fillRect(0, height - strip, width, 4);
-  paint.fillStyle = '#c8d3f5';
+  paint.fillStyle = '#fff6e6';
   paint.font = "44px 'Dela Gothic One'";
   paint.fillText(caption, 36, height - 34);
+  paint.strokeStyle = color.yellow;
+  paint.lineWidth = 6;
+  paint.lineJoin = paint.lineCap = 'round';
+  const x = width - 50;
+  const y = height - 64;
+  paint.beginPath();
+  paint.moveTo(x - 29, y + 29);
+  paint.lineTo(x, y);
+  paint.lineTo(x - 29, y);
+  paint.moveTo(x, y);
+  paint.lineTo(x, y + 29);
+  paint.stroke();
   return picture.toDataURL('image/webp', 0.86);
 };
 
@@ -88,13 +103,28 @@ export const openBanner = async (width: number, height: number) => {
     last = time;
     paint.fillStyle = color.night;
     paint.fillRect(0, 0, width, height);
-    paint.drawImage(canvas, 0, 0);
-    paint.fillStyle = '#c8d3f5';
-    paint.font = `${height * 0.2}px 'Dela Gothic One'`;
-    name.split(' ').forEach((word, i) => paint.fillText(word, width * 0.05, height * (0.36 + i * 0.2)));
-    paint.fillStyle = color.yellow;
+    paint.drawImage(canvas, 0, 0, width, height);
+    paint.save();
+    paint.translate(width * 0.05, height * 0.37);
+    paint.rotate(-0.07);
+    paint.font = `${height * 0.22}px 'Dela Gothic One'`;
+    paint.lineWidth = 6;
+    paint.strokeStyle = color.ink;
+    paint.lineJoin = 'round';
+    name.split(' ').forEach((word, i) => {
+      const y = i * height * 0.2;
+      paint.strokeText(word, 0, y + 5);
+      paint.fillStyle = i ? '#ae6556' : '#57547c';
+      paint.fillText(word, 0, y + 5);
+      paint.fillStyle = i ? color.yellow : '#fff6e6';
+      paint.fillText(word, 0, y);
+    });
+    paint.restore();
+    paint.fillStyle = color.paper;
     paint.font = `600 ${height * 0.062}px 'M PLUS 2 Variable'`;
-    [title, location].forEach((line, i) => paint.fillText(line, width * 0.052, height * (0.7 + i * 0.09)));
+    paint.fillText(title, width * 0.052, height * 0.71);
+    paint.fillStyle = color.cyan;
+    paint.fillText(location, width * 0.052, height * 0.8);
     return picture.toDataURL('image/png');
   };
 };
