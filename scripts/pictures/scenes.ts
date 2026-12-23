@@ -1,7 +1,7 @@
 // Runs in a browser page that scripts/render-pictures.mjs opens on the development server.
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { getProfile } from '../../src/data/profile';
-import { Cat, unpackCats } from '../../src/scene/cats';
+import { Cat, unpackCats, type Coat } from '../../src/scene/cats';
 import catsFile from '../../src/scene/cats.bin?url';
 import { sites } from '../../src/scene/globe';
 import { shotFor } from '../../src/scene/journey';
@@ -23,20 +23,20 @@ const setStage = async (width: number, height: number, density: number, clearing
 export const poster = async () => {
   const [width, height] = [1600, 1000];
   const { canvas, stage } = await setStage(width, height, 1, { left: 0.42, top: 0, width: 0.58, height: 1, veil: [0.35, 0.53] });
-  stage.draw(shotFor('home'), 4, 1);
+  stage.draw({ ...shotFor('home'), opening: 0, tilt: 14, lon: -35, frame: 16.6, lift: 4.7 }, 4, 1);
   const { picture, paint } = await openPicture(width, height);
   paint.drawImage(canvas, 0, 0, width, height);
   return picture.toDataURL('image/webp', 0.88);
 };
 
 /** The siamese from the opening scene, cropped to its face. */
-export const icon = async (size: number) => {
+export const icon = async (size: number, coat: Coat = 'seal') => {
   const canvas = document.createElement('canvas');
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false, preserveDrawingBuffer: true });
   renderer.autoClear = false;
   renderer.setClearColor(0, 0);
   renderer.setSize(size, size, false);
-  const cat = new Cat(unpackCats(await (await fetch(catsFile)).arrayBuffer()), { coat: 'seal', pose: 'sit' });
+  const cat = new Cat(unpackCats(await (await fetch(catsFile)).arrayBuffer()), { coat, pose: 'sit' });
   cat.children.forEach((child) => (child.visible = child === cat.head));
   cat.head.position.set(0, 0, 0);
   cat.head.rotation.set(0, 0, 0);
@@ -127,4 +127,46 @@ export const openBanner = async (width: number, height: number) => {
     paint.fillText(location, width * 0.052, height * 0.8);
     return picture.toDataURL('image/png');
   };
+};
+
+export const cover = async () => {
+  const [width, height] = [2000, 1000];
+  const { canvas, stage } = await setStage(width, height, 1, { left: 0, top: 0, width: 1, height: 1, veil: [-2, -1] });
+  stage.draw(shotFor('home'), 4, 1);
+  const picture = document.createElement('canvas');
+  picture.width = width;
+  picture.height = height;
+  picture.getContext('2d')!.drawImage(canvas, 0, 0, width, height);
+  return picture.toDataURL('image/webp', 0.9);
+};
+
+export const destinations = async (names: string[]) => {
+  const { canvas, stage } = await setStage(640, 480, 1, { left: 0, top: 0, width: 1, height: 1, veil: [-2, -1] });
+  const { picture, paint } = await openPicture(640, 480);
+  const gradient = paint.createLinearGradient(0, 0, 0, 460);
+  gradient.addColorStop(0, '#24215d');
+  gradient.addColorStop(1, '#f88692');
+  return names.map((name) => {
+    const shot = name === 'home' ? { ...shotFor('home'), frame: 6.4, lift: 9.4 } : shotFor(name);
+    stage.draw(shot, 4, 1);
+    paint.fillStyle = gradient;
+    paint.fillRect(0, 0, 640, 480);
+    paint.drawImage(canvas, 0, 0, 640, 480);
+    return picture.toDataURL('image/webp', 0.85);
+  });
+};
+
+export const souvenir = async () => {
+  const [width, height] = [1920, 1200];
+  const { canvas, stage } = await setStage(width, height, 1, { left: 0, top: 0.12, width: 1, height: 1, veil: [-2, -1] });
+  stage.draw({ ...picnic, frame: 5.7, tilt: 19 }, 4, 1);
+  const { picture, paint } = await openPicture(width, height);
+  const gradient = paint.createLinearGradient(0, 0, 0, height);
+  gradient.addColorStop(0, '#171433');
+  gradient.addColorStop(0.45, '#7042a5');
+  gradient.addColorStop(0.84, '#f88692');
+  paint.fillStyle = gradient;
+  paint.fillRect(0, 0, width, height);
+  paint.drawImage(canvas, 0, 0, width, height);
+  return picture.toDataURL('image/webp', 0.95);
 };

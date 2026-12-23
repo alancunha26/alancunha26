@@ -4,7 +4,7 @@ import type { Clearing, Shot } from './stage';
 const close = { tilt: 31, bank: 0, frame: 6.5, lift: 1, closeness: 1, follow: 0 };
 
 const shots: Record<string, Shot> = {
-  home: { ...sites.observatory, tilt: 14, bank: 0, frame: 16.6, lift: 4.7, closeness: 0, follow: 0 },
+  home: { ...sites.observatory, lon: -10, tilt: 10, bank: 0, frame: 11.9, lift: 10.05, closeness: 0, follow: 0, opening: 1 },
   sloparty: { ...sites.sloparty, ...close },
   dotfiles: { ...sites.dotfiles, ...close, frame: 6.3 },
   importers: { ...sites.importers, ...close, frame: 6.6, lift: 1.2 },
@@ -26,7 +26,7 @@ const smooth = (t: number) => t * t * (3 - 2 * t);
 /** Stays on each shot for a while, then travels. */
 const travel = (t: number) => smooth(Math.min(1, Math.max(0, (t - 0.1) / 0.8)));
 
-const dive = { lat: 0, lon: 6, tilt: -2, bank: -6, frame: -1.6, lift: 0, closeness: 0 };
+const dive = { lat: 4, lon: -12, tilt: 1, bank: -8, frame: 14, lift: 0, closeness: 0 };
 const orbit = { lat: 4, lon: 0, tilt: -10, bank: -8, frame: 7, lift: 0.6, closeness: 0 };
 const approach = { lat: 0, lon: 0, tilt: 12, bank: -5, frame: 4, lift: 0, closeness: 0 };
 const rails = { lat: -9, lon: 0, tilt: 12, bank: 2, frame: -1.35, lift: -0.18, closeness: 0 };
@@ -46,7 +46,7 @@ export class Journey {
   constructor(elements: Iterable<HTMLElement>) {
     this.sections = [...elements].map((element) => ({
       element,
-      shot: { ...shotFor(element.dataset.shot ?? ''), side: Number(element.dataset.side === 'right') },
+      shot: { ...shotFor(element.dataset.shot ?? ''), side: element.dataset.shot === 'home' ? 0.5 : Number(element.dataset.side === 'right') },
       middle: 0,
     }));
   }
@@ -74,6 +74,11 @@ export class Journey {
     return next - Math.min(1, (to - line) / span);
   }
 
+  atStop(index: number) {
+    const offset = window.scrollY + window.innerHeight / 2 - this.sections[index]!.middle;
+    return Math.abs(offset) < window.innerHeight * (this.narrow ? 0.1 : 0.18);
+  }
+
   shotAt(position: number): Shot {
     const index = Math.min(Math.floor(position), this.sections.length - 2);
     const [from, to] = [this.sections[index]!.shot, this.sections[index + 1]!.shot];
@@ -85,6 +90,7 @@ export class Journey {
       lat: mix(from.lat, to.lat, t) + arc * path.lat,
       lon: mix(from.lon, to.lon, t) + arc * path.lon,
       tilt: mix(from.tilt, to.tilt, t) + arc * path.tilt,
+      opening: mix(from.opening ?? 0, to.opening ?? 0, t),
       bank: arc * path.bank,
       frame: mix(from.frame, to.frame, t) + arc * path.frame,
       lift: mix(from.lift, to.lift, t) + arc * path.lift,

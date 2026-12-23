@@ -8,7 +8,7 @@ const stars = sky.stars.map(([x, y, magnitude, index]) => ({ x: x!, y: y!, magni
 const drawn = new Set(sky.edges.flat());
 ---
 
-<svg viewBox="-23 -21 46 42" aria-hidden="true">
+<svg viewBox="-24 -24 49 49" aria-hidden="true">
   {
     sky.edges.map(([from, to]) => {
       const [a, b] = [stars[from!]!, stars[to!]!];

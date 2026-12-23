@@ -1,0 +1,158 @@
+---
+import { dice } from '../scene/dice';
+
+const random = dice(26);
+const stars = Array.from({ length: 165 }, () => ({
+  x: random.between(0, 1600),
+  y: random.between(0, 940),
+  radius: random.between(0.45, 1.8),
+  fill: random.pick(['#e6eeff', '#ffdab5', '#c6a3ff']),
+}));
+const lights = [
+  [60, 236, 10],
+  [197, 111, 6],
+  [353, 432, 12],
+  [1360, 154, 8],
+  [1294, 444, 14],
+  [1503, 319, 6],
+  [187, 683, 5],
+  [1054, 98, 5],
+  [1420, 690, 10],
+];
+---
+
+<div class="sky" aria-hidden="true">
+  <svg viewBox="0 0 1600 960" preserveAspectRatio="xMidYMid slice">
+    <defs>
+      <linearGradient id="trail">
+        <stop stop-color="#fff3bc" />
+        <stop offset=".25" stop-color="#ffafc7" />
+        <stop offset="1" stop-color="#ffa0fc" stop-opacity="0" />
+      </linearGradient>
+      <linearGradient id="cloud" x2="0" y2=".27">
+        <stop stop-color="#ffb295" />
+        <stop offset=".45" stop-color="#cb699e" />
+        <stop offset="1" stop-color="#753c9a" />
+      </linearGradient>
+      <path id="glint" d="M0 -1 Q.085 -.05 .82 0 Q.085 .05 0 1 Q-.085 .05 -.82 0 Q-.085 -.05 0 -1" />
+      <g id="meteor">
+        <path d="M0 0 380 -114 110 -27 4 7Q-10 7 0 0" fill="url(#trail)" />
+        <use href="#glint" fill="#fff7cf" transform="translate(2,3) scale(13)" />
+        <path d="m25 -13 94 -27m-85 40 23 -7" stroke="#ffdaac" stroke-linecap="round" stroke-width="1.5" />
+      </g>
+      <path
+        id="cloudbank"
+        d="M-70 483Q14 451 45 517C122 480 177 543 162 581Q200 567 217 600C235 584 290 581 309 624Q322 610 347 624Q366 607 383 636Q419 626 440 666L670 980V1250H-70Z"
+      />
+    </defs>
+    <g class="drift">
+      {stars.map(({ x, y, fill, radius }) => (
+        <circle cx={x} cy={y} r={radius} fill={fill} />
+      ))}
+      {lights.map(([x, y, size], i) => (
+        <use
+          class="star"
+          href="#glint"
+          fill={i % 2 ? '#ffcc8a' : '#e6fbff'}
+          transform={`translate(${x},${y}) scale(${size})`}
+          style={`animation-delay:-${i * 0.41}s`}
+        />
+      ))}
+      <g class="comet">
+        <use href="#meteor" transform="translate(33 365) scale(.85)" />
+      </g>
+      <g class="comet second">
+        <use href="#meteor" transform="translate(1150 503) scale(1.35)" />
+      </g>
+      <use href="#meteor" transform="translate(278 503) scale(.33)" />
+      <use href="#meteor" transform="translate(1437 215) scale(.45)" />
+    </g>
+    <g class="banks">
+      <g fill="url(#cloud)" stroke="#ffdaae" stroke-width="4" paint-order="stroke">
+        <use href="#cloudbank" transform="translate(-40 -14) rotate(9 120 540)" />
+        <use href="#cloudbank" transform="translate(1600 -127) scale(-1.2 1.2)" />
+      </g>
+      <g fill="#97479c">
+        <use href="#cloudbank" transform="translate(-80 80)" />
+        <use href="#cloudbank" transform="translate(1640 33) scale(-1 1)" />
+      </g>
+      <g fill="#432663">
+        <use href="#cloudbank" transform="translate(0 170)" />
+        <use href="#cloudbank" transform="translate(1650 142) scale(-1 1)" />
+      </g>
+    </g>
+  </svg>
+</div>
+
+<style>
+  .sky {
+    position: fixed;
+    inset: 0;
+    height: 100lvh;
+    overflow: hidden;
+    background:
+      radial-gradient(ellipse 86% 74% at 50% 99%, #ffce88 0%, #f27896 39%, transparent 78%),
+      linear-gradient(#100f2e, #272166 31%, #6142aa 53%, #ce6999 75%);
+    z-index: -4;
+  }
+  .sky::before,
+  .sky::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  :global([data-playing]) .sky::before {
+    transition: background-color 0.6s;
+  }
+  .sky::before {
+    background: var(--sky-color, transparent);
+  }
+  .sky::after {
+    background: radial-gradient(circle, #160f42a1 1px, transparent 1.25px) 0 0 / 5px 5px;
+    mask-image: linear-gradient(175deg, transparent 16%, #0006 46%, #000 80%);
+  }
+  svg {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .banks {
+    opacity: var(--horizon, 1);
+  }
+  :global([data-playing]) .star {
+    animation: pulse 3.4s ease-in-out infinite alternate;
+  }
+  :global([data-playing]) .comet {
+    animation: streak 8s ease-in infinite;
+  }
+  :global([data-playing]) .second {
+    animation-delay: -4s;
+  }
+  @keyframes pulse {
+    0% {
+      opacity: 0.22;
+    }
+    55%,
+    100% {
+      opacity: 1;
+    }
+  }
+  @keyframes streak {
+    65% {
+      transform: translate(0);
+      opacity: 1;
+    }
+    74% {
+      transform: translate(-440px, 132px);
+      opacity: 0;
+    }
+    75% {
+      transform: translate(510px, -153px);
+      opacity: 0;
+    }
+    94% {
+      transform: translate(0);
+      opacity: 1;
+    }
+  }
+</style>

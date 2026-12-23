@@ -1,0 +1,34 @@
+---
+import '../styles/base.css';
+import { absolute, locales, previewImage, type Locale } from '../i18n/routes';
+import { getMeta } from '../i18n/meta';
+interface Props {
+  locale: Locale;
+  name: string;
+}
+const { locale, name } = Astro.props;
+const slug = Astro.url.pathname.replace(/^(\/pt-br)?(\/studio\/[^.]+)(\.html)?$/, '$2');
+const url = (lang: Locale) => absolute((lang === 'en' ? '' : '/pt-br') + slug);
+const { title, description } = getMeta('home', locale);
+---
+
+<!doctype html>
+<html lang={locale}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>{title} · {name}</title>
+    <meta name="description" content={description} />
+    <meta property="og:image" content={absolute(previewImage[locale])} />
+    <link rel="canonical" href={url(locale)} />
+    {locales.map((lang) => (
+      <link rel="alternate" hreflang={lang} href={url(lang)} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={url('en')} />
+    <link rel="icon" href="/icon.png" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

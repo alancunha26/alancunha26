@@ -17,6 +17,7 @@ export interface Shot extends Site {
   bank: number;
   /** Where the text sits, from 0 on the left to 1 on the right. */
   side?: number;
+  opening?: number;
   /** Downward shift as a fraction of screen height while the next section scrolls in. */
   drop?: number;
   /** How many world units must fit in the clear part of the screen, in both directions. */
@@ -110,7 +111,7 @@ export class Stage {
     return true;
   }
 
-  private aim({ lat, lon, tilt, bank, drop = 0, side = 0, frame, lift, closeness }: Shot) {
+  private aim({ lat, lon, tilt, bank, opening = 0, drop = 0, side = 0, frame, lift, closeness }: Shot) {
     const { width, height, density } = this.size;
     const { clearing } = this;
     this.planet.rotation.set((tilt - (90 - lat)) * DEGREE, -lon * DEGREE, 0, 'XYZ');
@@ -121,7 +122,10 @@ export class Stage {
     this.focus.set(0, Math.cos(up) * reach + (1 - closeness) * lift, Math.sin(up) * reach);
 
     const slope = Math.tan((FIELD / 2) * DEGREE);
-    const fitted = Math.max(frame / clearing.height, (frame / clearing.width) * (height / width));
+    const narrow = clearing.height < 1;
+    const fit = Math.max(1 / clearing.height, height / (clearing.width * width));
+    const cover = narrow ? Math.max(1.15, height / (1.56 * width)) : 1;
+    const fitted = frame * (fit + (cover - fit) * opening);
     const distance = fitted / (2 * slope);
     this.camera.aspect = width / height;
     this.camera.near = Math.max(1, distance - 26);
@@ -133,7 +137,7 @@ export class Stage {
       width,
       height,
       (0.5 - clearing.left - clearing.width / 2) * (1 - 2 * side) * width,
-      (0.5 - clearing.top - clearing.height / 2 - drop) * height,
+      ((0.5 - clearing.top - clearing.height / 2) * (1 - opening) - drop + (narrow ? 0.035 : 0) * opening) * height,
       width,
       height,
     );
@@ -143,6 +147,14 @@ export class Stage {
     const drift = Math.sin(lon * DEGREE * 0.5);
     this.sky.moon.position.set((-8.4 - 3 * drift) * spread, this.focus.y + (9 + drift) * spread, -26);
     this.sky.saturn.position.set((13 - 4 * drift) * spread, this.focus.y + (11 - 2 * drift) * spread, -34);
+    const moon = this.sky.moon;
+    const saturn = this.sky.saturn;
+    const reachX = 2 * slope * width / height;
+    moon.position.lerp(new Vector3(-0.37 * reachX * (distance + 26), this.focus.y - 4.9, -26), opening);
+    saturn.position.lerp(new Vector3(0.36 * reachX * (distance + 34), this.focus.y - 5.7, -34), opening);
+    const scale = Math.min(1, width / height);
+    moon.scale.setScalar(1 + opening * (0.39 * scale - 1));
+    saturn.scale.setScalar(1 + opening * (0.77 * scale - 1));
     const pixelsPerUnit = height / (2 * slope * distance);
     this.outline.width = Math.max(1.6, density * Math.min(2.1, 0.55 + pixelsPerUnit * 0.012));
   }
@@ -157,6 +169,13 @@ export class Stage {
     this.shadow.render(this.renderer, this.scene, this.focus, Math.min(11.5, frame * 0.8));
     this.sky.visible = true;
     this.outline.render(this.renderer, this.scene, this.camera);
+  }
+
+  resident(index: number) {
+    const cat = this.planet.cats[index];
+    if (!cat?.visible || !this.faces(cat)) return;
+    const point = cat.head.getWorldPosition(new Vector3()).project(this.camera);
+    return { cat, x: (point.x + 1) * this.size.width / 2, y: (1 - point.y) * this.size.height / 2 };
   }
 
   /** The cat under a point on the screen, in the same units as `pointer`. */

@@ -1,7 +1,8 @@
 import { clearingFor, Journey } from './journey';
+import type { Cat, Coat } from './cats';
 import { Stage } from './stage';
 
-const TEXT = 'a, button, p, h1, h2, h3, h4, li, dt, dd';
+const TEXT = 'a, button, header, article, p, #atlas';
 const SLOW_FRAME = 1 / 40;
 
 const onScreen = ({ clientX, clientY }: PointerEvent) => ({
@@ -19,7 +20,7 @@ const floatHeart = (x: number, y: number) => {
 };
 
 /** Connects the scene to the page: scrolling, pointer, pause button and window size. */
-export const run = async (canvas: HTMLCanvasElement, toggle: HTMLButtonElement) => {
+export const run = async (canvas: HTMLCanvasElement, toggle: HTMLButtonElement, collect: (coat: Coat) => void) => {
   const stage = await Stage.open(canvas);
   const journey = new Journey(document.querySelectorAll<HTMLElement>('[data-shot]'));
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -38,10 +39,58 @@ export const run = async (canvas: HTMLCanvasElement, toggle: HTMLButtonElement) 
 
   const target = () => journey.position(window.scrollY, window.innerHeight);
 
+  const pet = document.querySelector<HTMLButtonElement>('#pet')!;
+  const sky = document.querySelector<HTMLElement>('.sky')!;
+  const masthead = document.querySelector<HTMLElement>('.masthead')!;
+  let titleBottom = 0;
+  const visit = (cat: Cat, x: number, y: number) => {
+    collect(cat.coat);
+    if (playing) {
+      cat.pet();
+      floatHeart(x, y);
+    }
+  };
+  pet.addEventListener('click', () => {
+    const resident = stage.resident(Math.round(position));
+    if (resident) visit(resident.cat, resident.x, resident.y);
+  });
+
+  const tint = [
+    'transparent',
+    '#a11461a6',
+    '#052c52da',
+    '#811a27b3',
+    '#3524559c',
+    '#194760ac',
+    '#14395996',
+    '#75433197',
+    '#5b285c9e',
+    '#ec447d6b',
+  ];
+  let active = -1;
+  const framePage = () => {
+    const chapter = Math.round(position);
+    if (chapter !== active) {
+      active = chapter;
+      sky.style.setProperty('--sky-color', tint[chapter] ?? 'transparent');
+    }
+    const inView = Math.abs(position - chapter) < 0.15 && Math.abs(spin) < 12 && !document.hidden;
+    const resident = active < 4 && inView && journey.atStop(chapter) ? stage.resident(chapter) : undefined;
+    const narrow = innerWidth < 900 || innerWidth <= innerHeight;
+    pet.hidden = !resident;
+    if (resident) {
+      const offset = Math.min(innerWidth, innerHeight) * (active ? 0.07 : 0.095);
+      pet.style.left = Math.min(innerWidth - 105, resident.x + offset) + 'px';
+      const top = narrow && !active ? titleBottom - scrollY + 8 : 72;
+      pet.style.top = Math.max(top, resident.y - offset * (narrow ? 1.9 : 1.4)) + 'px';
+    }
+  };
+
   const draw = (step: number) => {
     const shot = journey.shotAt(playing ? position : Math.round(position));
     const entrance = (1 - arrival) ** 3;
-    stage.draw({ ...shot, lon: shot.lon - spin - entrance * 24, lift: shot.lift + entrance * 2.4 }, time, step);
+    stage.draw({ ...shot, lon: shot.lon - spin - entrance * 24, lift: shot.lift + entrance * 1.4 }, time, step);
+    framePage();
   };
 
   const tick = (now: number) => {
@@ -102,6 +151,7 @@ export const run = async (canvas: HTMLCanvasElement, toggle: HTMLButtonElement) 
       measured = size;
     }
     journey.measure();
+    titleBottom = masthead.getBoundingClientRect().bottom + scrollY;
     if (!playing && !toggle.hidden) still(resized);
   };
 
@@ -129,7 +179,7 @@ export const run = async (canvas: HTMLCanvasElement, toggle: HTMLButtonElement) 
 
   canvas.addEventListener('webglcontextlost', () => {
     cancelAnimationFrame(frame);
-    toggle.hidden = true;
+    toggle.hidden = pet.hidden = true;
     delete document.documentElement.dataset.scene;
     document.documentElement.removeAttribute('data-playing');
   });
@@ -146,9 +196,16 @@ export const run = async (canvas: HTMLCanvasElement, toggle: HTMLButtonElement) 
   document.addEventListener('visibilitychange', start);
   calm.addEventListener('change', () => setPlaying(!calm.matches));
   toggle.addEventListener('click', () => setPlaying(!playing));
-  window.addEventListener('scroll', () => {
-    if (!playing && !toggle.hidden) still();
-  }, { passive: true });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!playing && !toggle.hidden) {
+        still();
+        framePage();
+      }
+    },
+    { passive: true },
+  );
 
   window.addEventListener('pointermove', (event) => {
     if (grabbed !== null) {
@@ -161,17 +218,16 @@ export const run = async (canvas: HTMLCanvasElement, toggle: HTMLButtonElement) 
     }
     if (event.pointerType !== 'mouse' || toggle.hidden) return;
     stage.pointer = onScreen(event);
-    const cat = playing && isBackdrop(event) && stage.catAt(stage.pointer);
+    const cat = isBackdrop(event) && stage.catAt(stage.pointer);
     document.body.style.cursor = cat ? 'pointer' : '';
   });
   document.documentElement.addEventListener('pointerleave', () => (stage.pointer = null));
 
   window.addEventListener('pointerdown', (event) => {
     if (event.button !== 0 || toggle.hidden || !isBackdrop(event)) return;
-    const cat = playing && stage.catAt(onScreen(event));
+    const cat = stage.catAt(onScreen(event));
     if (cat) {
-      cat.pet();
-      floatHeart(event.clientX, event.clientY);
+      visit(cat, event.clientX, event.clientY);
       return;
     }
     if (event.pointerType === 'mouse') event.preventDefault();

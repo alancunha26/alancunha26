@@ -1,5 +1,5 @@
 // Renders the pictures that ship as files, all from the live scene. Needs a graphics card, ffmpeg and Chromium.
-// Run: node scripts/render-pictures.mjs [previews] [stills] [postcards] [banner]
+// Run: node scripts/render-pictures.mjs [previews] [stills] [atlas] [eclipse] [press] [postcards] [banner]
 import { execFile } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -35,7 +35,7 @@ const tasks = {
       locales.map(async (locale) => {
         const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
         await page.goto(origin + paths.home[locale]);
-        await page.addStyleTag({ content: 'header, .motion, .actions, .hint, .explore, astro-dev-toolbar { display: none !important }' });
+        await page.addStyleTag({ content: 'header, .motion, .album, .intro, .explore, #pet, astro-dev-toolbar { display: none !important }' });
         await page.waitForSelector('html[data-scene="ready"]', { state: 'attached' });
         await page.waitForTimeout(3000);
         await page.screenshot({ path: join(root, 'public', previewImage[locale]) });
@@ -48,6 +48,48 @@ const tasks = {
     writeFileSync(join(root, 'public/planet.webp'), decode(await scenes.evaluate((module) => module.poster())));
     writeFileSync(join(root, 'public/icon.png'), decode(await scenes.evaluate((module) => module.icon(96))));
     writeFileSync(join(root, 'public/apple-touch-icon.png'), decode(await scenes.evaluate((module) => module.icon(180))));
+  },
+
+  atlas: async () => {
+    const scenes = await openScenes();
+    const save = (name, url) => writeFileSync(join(root, 'public', name), decode(url));
+    const names = ['home', 'sloparty', 'dotfiles', 'importers', 'stop-0', 'contact'];
+    const places = await scenes.evaluate((module, ids) => module.destinations(ids), names);
+    places.forEach((place, i) => save(`map-${names[i]}.webp`, place));
+    for (const coat of ['seal', 'calico', 'lilac', 'lynx']) {
+      save(`cat-${coat}.png`, await scenes.evaluate((module, color) => module.icon(96, color), coat));
+    }
+    save('cover.webp', await scenes.evaluate((module) => module.cover()));
+    save('picnic.webp', await scenes.evaluate((module) => module.souvenir()));
+  },
+
+  eclipse: async () => {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    await page.goto(origin + '/studio/eclipse');
+    await page.waitForSelector('header button:not([hidden])');
+    for (const [name, width, height] of [['eclipse', 1600, 1000], ['eclipse-phone', 780, 1688]]) {
+      await page.setViewportSize({ width, height });
+      const poster = await page.locator('canvas').evaluate((canvas) => {
+        window.dispatchEvent(new Event('resize'));
+        return canvas.toDataURL('image/webp', 0.93);
+      });
+      writeFileSync(join(root, 'public', name + '.webp'), decode(poster));
+    }
+    await page.close();
+  },
+
+  press: async () => {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    await page.goto(origin + '/studio/press');
+    await page.waitForSelector('#pause:not([hidden])');
+    for (const coat of ['calico', 'lilac', 'lynx', 'seal']) {
+      const portrait = await page.locator('canvas').evaluate((canvas) => {
+        document.querySelector('#next').click();
+        return canvas.toDataURL('image/webp', 0.93);
+      });
+      writeFileSync(join(root, 'public', 'print-' + coat + '.webp'), decode(portrait));
+    }
+    await page.close();
   },
 
   /** The four links in README.md. */

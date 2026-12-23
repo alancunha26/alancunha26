@@ -1,0 +1,707 @@
+---
+import { getProfile, groupRoles } from '../data/profile';
+import { paths, otherLocale, type Locale } from '../i18n/routes';
+import { getUi } from '../i18n/ui';
+import Icon from './Icon.astro';
+import Study from './Study.astro';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const { person, projects, roles } = getProfile(locale);
+const ui = getUi(locale);
+const pt = locale === 'pt-BR';
+const other = otherLocale(locale);
+---
+
+<Study locale={locale} name="Cat Press">
+  <header id="top">
+    <a href="#top" class="monogram" aria-label={ui.home}>
+      ac<span>✳</span>
+    </a>
+    <span class="place">{person.location}</span>
+    <nav>
+      <a href="#projects">{ui.projects}</a>
+      <a href="#experience">{ui.experience}</a>
+      <a href="#contact">{ui.contact}</a>
+    </nav>
+    <a href={pt ? '/studio/press' : '/pt-br/studio/press'} lang={other}>
+      {pt ? 'EN' : 'PT'}
+    </a>
+    <button id="pause" hidden aria-label={ui.pause} title={ui.pause} data-play={ui.play} data-pause={ui.pause}>
+      <span>Ⅱ</span>
+      <span>▶</span>
+    </button>
+  </header>
+  <main>
+    <section class="cover">
+      <h1>
+        <span>Alan</span> <span>Cunha</span>
+      </h1>
+      <div class="intro">
+        <h2>{person.title}</h2>
+        <p>{person.intro}</p>
+        <a href={paths.resume[locale]} class="cta">
+          {ui.readResume} <Icon name="outbound" />
+        </a>
+      </div>
+      <button class="portrait" aria-label={pt ? 'Próximo gato' : 'Next cat'}>
+        <svg viewBox="0 0 560 560" aria-hidden="true">
+          <circle fill="#ff512a" r="227" cx="285" cy="311" />
+          <g
+            stroke="#171717"
+            stroke-width="2.4"
+            fill="none"
+            transform="translate(280 275) rotate(-22) scale(.91 .94) translate(-280 -275)"
+          >
+            <ellipse cx="280" cy="275" rx="325" ry="54" />
+            <circle cx="-35" cy="262" r="14" fill="#171717" />
+            <circle cx="600" cy="282" r="9" fill="#fff5d9" />
+          </g>
+          <path
+            fill="currentColor"
+            d="M62 135q4 64 53 66q-49 3-53 65q-4-62-53-65q49-2 53-66M515 88q3 38 34 41q-31 1-34 41q-3-40-34-41q31-3 34-41M482 370q3 48 43 51q-40 2-43 50q-3-48-43-50q40-3 43-51"
+          />
+        </svg>
+        <img src="/print-seal.webp" alt="" />
+        <canvas aria-hidden="true"></canvas>
+      </button>
+      <div class="index">
+        <span aria-live="polite">
+          {pt ? 'Meus gatos' : 'My cats'} <b>01</b> / 04
+        </span>
+        <div>
+          <button id="previous" aria-label={pt ? 'Gato anterior' : 'Previous cat'}>
+            <Icon name="arrow" />
+          </button>
+          <button id="next" aria-label={pt ? 'Próximo retrato' : 'Next portrait'}>
+            <Icon name="arrow" />
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section id="projects">
+      <h2 class="chapter">
+        <span>01</span> {ui.projects}
+        <Icon name="down" />
+      </h2>
+      <div class="spread">
+        <div>
+          {projects.map(({ name, id, summary, stack, detail, link }, i) => (
+            <details name="work" open={i === 0} id={id}>
+              <summary>
+                {name} <span>↘</span>
+              </summary>
+              <p>{summary}</p>
+              <p>{detail}</p>
+              <p class="stack">{stack.join(' / ')}</p>
+              {link && (
+                <a class="cta" href={link.href}>
+                  {link.label} <Icon name="outbound" />
+                </a>
+              )}
+            </details>
+          ))}
+        </div>
+        <div class="prints" aria-hidden="true">
+          {projects.map(({ id, name }, i) => (
+            <figure>
+              <small>AC　　✳　　0{i + 1}</small>
+              <strong>{name}</strong>
+              <img src={`/map-${id}.webp`} alt="" width="640" height="480" loading="lazy" />
+              <figcaption>
+                ALAN CUNHA <span>✷</span> BRASIL
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <section id="experience">
+      <h2 class="chapter">
+        <span>02</span> {ui.experience}
+        <Icon name="down" />
+      </h2>
+      {groupRoles(roles).map(({ company, roles }) => (
+        <details name="history">
+          <summary>
+            <time>{roles[0]?.start.slice(0, 4)}</time>
+            {company}
+            <span>↘</span>
+          </summary>
+          {roles.map((role) => (
+            <p>
+              <strong>{role.title}</strong> · {role.period}
+              <br />
+              {role.highlights.join(' ')}
+            </p>
+          ))}
+        </details>
+      ))}
+    </section>
+
+    <section id="contact">
+      <h2 class="chapter">
+        <span>03</span> {ui.contact}
+        <Icon name="down" />
+      </h2>
+      <a class="hello" href={'mailto:' + person.email}>
+        {ui.sayHi} <Icon name="outbound" />
+      </a>
+      <div class="links">
+        <a href={'mailto:' + person.email}>{person.email}</a>
+        <a href={person.github}>GitHub</a>
+        <a href={person.linkedin}>LinkedIn</a>
+        <a href={paths.resume[locale]}>{ui.resume}</a>
+      </div>
+    </section>
+  </main>
+</Study>
+<script>
+  import type { Coat } from '../scene/cats';
+  const list = ['seal', 'calico', 'lilac', 'lynx'] as const;
+  const portrait = document.querySelector<HTMLButtonElement>('.portrait')!;
+  const fallback = portrait.querySelector('img')!;
+  let current = 0;
+  let show: ((coat: Coat) => void) | undefined;
+  const select = (by: number) => {
+    current = (current + by + list.length) % list.length;
+    document.querySelector('.index b')!.textContent = '0' + (current + 1);
+    const coat = list[current]!;
+    if (show) show(coat);
+    else fallback.src = '/print-' + coat + '.webp';
+  };
+  portrait.addEventListener('click', () => select(1));
+  document.getElementById('next')!.addEventListener('click', () => select(1));
+  document.getElementById('previous')!.addEventListener('click', () => select(-1));
+  const canvas = portrait.querySelector('canvas')!;
+  import('../scene/portraits')
+    .then(({ portraits }) => portraits(canvas, document.querySelector('#pause')!))
+    .then((fn) => {
+      show = fn;
+      show(list[current]!);
+      fallback.hidden = true;
+    })
+    .catch(() => canvas.remove());
+</script>
+<style>
+  @font-face {
+    font-family: Anton;
+    font-weight: 400;
+    font-display: swap;
+    src: url('@fontsource/anton/files/anton-latin-400-normal.woff2') format('woff2');
+  }
+  @font-face {
+    font-family: Space;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2') format('woff2');
+  }
+  :global(body) {
+    --blue: #143add;
+    --paper: #f9f2df;
+    --orange: #fc5028;
+    --black: #14140f;
+    --margin: clamp(1.2rem, 4vw, 5.2rem);
+    color: var(--black);
+    background: var(--paper);
+    font:
+      500 1rem/1.45 Space,
+      sans-serif;
+  }
+  :global(body)::after {
+    content: '';
+    pointer-events: none;
+    position: fixed;
+    inset: 0;
+    z-index: 4;
+    opacity: 0.105;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.79' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath filter='url(%23n)' opacity='1' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+    background-size: 180px;
+    mix-blend-mode: multiply;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  a,
+  button {
+    font: inherit;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  a:hover,
+  button:hover,
+  summary:hover {
+    color: var(--blue);
+  }
+  :focus-visible {
+    outline-color: #ae2527;
+  }
+  header,
+  nav,
+  .links,
+  .chapter,
+  .cta,
+  .index div,
+  summary,
+  figcaption,
+  .hello {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  header {
+    height: 4.3rem;
+    margin-inline: var(--margin);
+    border-bottom: 2px solid;
+    gap: 1.45rem;
+  }
+  .monogram {
+    font: 700 2.3rem/1 Space;
+    letter-spacing: -0.1em;
+    display: flex;
+    align-items: center;
+  }
+  .monogram span {
+    font: 700 0.58em/1 Space;
+    color: var(--orange);
+    translate: 0.08em -0.38em;
+  }
+  nav {
+    margin: auto 3vw auto auto;
+    gap: 3.2vw;
+  }
+  header,
+  .index,
+  .stack,
+  figcaption,
+  .links,
+  .chapter,
+  .cta,
+  small,
+  time {
+    font: 600 clamp(0.67rem, 0.9vw, 0.92rem)/1.22 monospace;
+    letter-spacing: 0.045em;
+    text-transform: uppercase;
+  }
+  #pause,
+  .index button {
+    border: 1.6px solid;
+    border-radius: 50%;
+    width: 2.1rem;
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+  }
+  #pause span:last-child,
+  #pause[aria-pressed='true'] span:first-child {
+    display: none;
+  }
+  #pause[aria-pressed='true'] span:last-child {
+    display: inline;
+  }
+  .cover {
+    position: relative;
+    min-height: max(37rem, 100svh - 4.3rem);
+    margin-inline: var(--margin);
+    overflow: clip;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr;
+    border-bottom: 2px solid;
+    align-items: end;
+  }
+  h1,
+  .hello,
+  summary,
+  figure strong {
+    font:
+      400 1em/0.96 Anton,
+      Impact,
+      sans-serif;
+    letter-spacing: -0.035em;
+    text-transform: uppercase;
+  }
+  h1 {
+    grid-column: 1/-1;
+    font-size: 19.85vw;
+    display: flex;
+    justify-content: space-between;
+    line-height: 1.02;
+    padding-top: 2.2svh;
+    transform-origin: top;
+    transform: scaleY(min(1.26, tan(atan2(38svh, 19vw))));
+  }
+  .portrait {
+    position: absolute;
+    z-index: 1;
+    bottom: 0;
+    left: 52%;
+    translate: -50%;
+    width: min(47vw, 69svh);
+    aspect-ratio: 1;
+  }
+  .portrait :global(svg),
+  canvas,
+  .portrait img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    overflow: visible;
+  }
+  .portrait:hover {
+    color: inherit;
+  }
+  .intro,
+  .index {
+    align-self: end;
+    margin-block: clamp(1.6rem, 5svh, 4rem);
+    z-index: 2;
+  }
+  .intro {
+    width: min(24.5vw, 20rem);
+    font-size: clamp(0.82rem, 1.14vw, 1.2rem);
+  }
+  .intro h2 {
+    font: 700 clamp(1.4rem, 2.55vw, 3.9rem)/0.99 Space;
+    letter-spacing: -0.062em;
+    max-width: 10em;
+  }
+  .intro p {
+    margin: 1.15em 0;
+  }
+  .cta {
+    width: fit-content;
+    padding: 1.05em 1.45em;
+    background: var(--blue);
+    color: var(--paper);
+    border-radius: 3em;
+  }
+  .cta:hover {
+    background: var(--black);
+    color: var(--paper);
+  }
+  .index {
+    display: grid;
+    gap: 0.85rem;
+    justify-items: end;
+    justify-self: end;
+  }
+  .index button {
+    width: 3rem;
+    font-size: 1.2rem;
+  }
+  .index button:hover {
+    background: var(--black);
+    color: var(--paper);
+  }
+  .index #previous {
+    rotate: 180deg;
+  }
+  .index b {
+    color: var(--blue);
+  }
+  section:not(.cover) {
+    padding: 2.2rem var(--margin) 4rem;
+    min-height: 96svh;
+    display: flex;
+    flex-direction: column;
+  }
+  .chapter {
+    font-size: clamp(0.9rem, 1.25vw, 1.4rem);
+    padding-bottom: 1rem;
+    border-bottom: 2px solid;
+    margin-bottom: 1.5rem;
+  }
+  .chapter span {
+    padding: 0.32em 0.54em;
+    border-radius: 50%;
+    border: 1.5px solid;
+  }
+  .chapter :global(svg) {
+    margin-left: auto;
+  }
+  .spread {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 6vw;
+    margin: auto 0;
+    padding-top: 1rem;
+  }
+  details {
+    border-bottom: 1.5px solid;
+  }
+  summary {
+    font-size: clamp(2.2rem, 4.2vw, 5rem);
+    cursor: pointer;
+    list-style: none;
+    padding-block: 0.35em;
+    line-height: 1.1;
+  }
+  summary span {
+    margin-left: auto;
+    font: 400 0.9em/1 Space;
+  }
+  details[open] summary {
+    color: var(--blue);
+  }
+  details[open] summary span {
+    rotate: 90deg;
+  }
+  details p {
+    max-width: 38em;
+    font-size: clamp(0.85rem, 1.17vw, 1.14rem);
+    margin-bottom: 1rem;
+  }
+  details .stack {
+    font-size: 0.75rem;
+  }
+  details .cta {
+    margin: 1.4rem 0 2rem;
+  }
+  .prints {
+    display: grid;
+    place-items: center;
+    margin-block: 2rem;
+  }
+  figure {
+    grid-area: 1/1;
+    width: min(31vw, 49vh);
+    min-width: 15rem;
+    padding: 1.2rem;
+    background: #ff9573;
+    rotate: -6deg;
+    border: 2px solid;
+    box-shadow: 3px 4px 0 #14140f;
+  }
+  figure:nth-child(2) {
+    rotate: 8deg;
+    background: #abdcff;
+  }
+  figure:nth-child(3) {
+    rotate: -1deg;
+    background: #fdce51;
+  }
+  #projects:not(:has(details[open])) figure:first-child,
+  #projects:has(#sloparty[open]) figure:first-child,
+  #projects:has(#dotfiles[open]) figure:nth-child(2),
+  #projects:has(#importers[open]) figure:nth-child(3) {
+    z-index: 1;
+    rotate: 2deg;
+    translate: -1rem 0.5rem;
+  }
+  figure img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    mix-blend-mode: multiply;
+    filter: grayscale(1) contrast(1.6);
+  }
+  figure strong {
+    display: block;
+    font-size: clamp(2rem, 4.3vw, 4.5rem);
+    margin: 0.25em 0;
+  }
+  figcaption {
+    margin-top: 0.8rem;
+    justify-content: space-between;
+  }
+  figcaption span {
+    font-size: 1.4rem;
+  }
+  #experience {
+    background: var(--blue);
+    color: var(--paper);
+  }
+  #experience details {
+    margin-block: auto;
+    border-color: #ffffff73;
+  }
+  #experience summary {
+    font-size: clamp(2.4rem, 5vw, 6rem);
+    gap: 7vw;
+  }
+  #experience summary:hover,
+  #experience details[open] summary {
+    color: #ffcd5d;
+  }
+  #experience time {
+    font-size: 1rem;
+  }
+  #experience details p {
+    margin-left: calc(7vw + 2.4rem);
+  }
+  #contact {
+    background: var(--orange);
+    min-height: 74svh;
+  }
+  .hello {
+    font-size: 17vw;
+    margin-block: auto;
+    justify-content: space-between;
+    letter-spacing: -0.045em;
+  }
+  .hello:hover,
+  .links a:hover {
+    color: var(--paper);
+  }
+  .links {
+    flex-wrap: wrap;
+    gap: 2.2rem;
+    margin-top: 2rem;
+  }
+  .links a:first-child {
+    margin-right: auto;
+  }
+  header:has(#pause[aria-pressed='false']) + main {
+    figure {
+      transition: rotate 0.5s, translate 0.5s;
+    }
+    details summary span {
+      transition: rotate 0.24s;
+    }
+    @supports (animation-timeline: view()) {
+      .prints {
+        animation: unfold ease-out backwards;
+        animation-timeline: view();
+        animation-range: entry 0% entry 90%;
+        transform-origin: 50% 95%;
+      }
+      #experience details:not(:focus-within),
+      .hello:not(:focus) {
+        animation: ink ease-out backwards;
+        animation-timeline: view();
+        animation-range: entry 0% entry 90%;
+      }
+    }
+  }
+  @keyframes unfold {
+    from {
+      transform: perspective(80rem) rotateX(65deg) rotateZ(14deg) scale(0.7);
+    }
+  }
+  @keyframes ink {
+    from {
+      clip-path: inset(0 90% 0 0);
+    }
+    to {
+      clip-path: inset(0);
+    }
+  }
+  @media (max-width: 800px), (max-aspect-ratio: 1/1) {
+    .place {
+      display: none;
+    }
+    header {
+      gap: 0.7rem;
+      height: 3.5rem;
+    }
+    .cover {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto auto 1fr;
+      grid-template-columns: 1fr auto;
+      align-content: start;
+    }
+    h1 {
+      font-size: 19.4vw;
+      transform: scaleY(1.5);
+    }
+    .portrait {
+      position: relative;
+      grid-row: 2;
+      grid-column: 1/-1;
+      margin: 3vw auto 0;
+      width: min(88vw, 49svh);
+      border-bottom: 2px solid;
+      translate: none;
+      left: auto;
+    }
+    .intro,
+    .index {
+      margin: 1.6rem 0;
+      align-self: start;
+    }
+    .intro {
+      width: min(49vw, 23rem);
+      font-size: 0.9rem;
+    }
+    .intro h2 {
+      font-size: clamp(1.4rem, 5.3vw, 2.1rem);
+    }
+    .index {
+      white-space: nowrap;
+      font-size: clamp(0.6rem, 2.67vw, 0.68rem);
+      padding-top: 0.26rem;
+    }
+    .index div {
+      gap: 0.5rem;
+    }
+    .index button {
+      width: 2.35rem;
+    }
+    .cta {
+      font-size: 0.67rem;
+      gap: 0.46em;
+    }
+    .spread {
+      grid-template-columns: 1fr;
+    }
+    .prints {
+      grid-row: 1;
+      margin: 1rem 0;
+    }
+    .prints figure {
+      width: 60vw;
+      padding: 0.8rem;
+    }
+    figure img {
+      aspect-ratio: 1.65;
+    }
+    section:not(.cover) {
+      padding-bottom: 2.7rem;
+    }
+    #experience details {
+      margin: 0;
+    }
+    #experience summary {
+      font-size: clamp(1.4rem, 6.3vw, 3rem);
+    }
+    #experience time {
+      font-size: 0.72rem;
+    }
+    #experience details p {
+      margin-left: 0;
+    }
+    #experience,
+    #contact {
+      min-height: 0;
+    }
+    .links {
+      gap: 1rem;
+    }
+  }
+  @media (max-width: 540px) {
+    nav a:not(:last-child) {
+      display: none;
+    }
+    .monogram {
+      font-size: 2rem;
+    }
+    .hello {
+      font-size: 16vw;
+    }
+  }
+</style>

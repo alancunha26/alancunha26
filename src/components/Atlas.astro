@@ -1,0 +1,221 @@
+---
+import { getProfile } from '../data/profile';
+import { type Locale } from '../i18n/routes';
+import { getUi } from '../i18n/ui';
+import Icon from './Icon.astro';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const ui = getUi(locale);
+const { projects } = getProfile(locale);
+const stops = [
+  { id: 'home', label: ui.observatory, href: '#top' },
+  ...projects.map(({ id, name }) => ({ id, label: name, href: '#' + id })),
+  { id: 'stop-0', label: ui.experience, href: '#experience' },
+  { id: 'contact', label: ui.contact, href: '#contact' },
+];
+---
+
+<div popover="auto" id="atlas" role="dialog" aria-labelledby="atlas-title">
+  <button popovertarget="atlas" popovertargetaction="hide" aria-label={ui.close}>
+    ×
+  </button>
+  <h2 id="atlas-title">{ui.mapTitle}</h2>
+  <nav>
+    <svg viewBox="0 0 890 420" preserveAspectRatio="none" aria-hidden="true">
+      <path
+        d="M105 96 Q288 262 421 107 T774 96 C980 285 644 174 685 318 Q570 429 458 325 T113 328"
+        stroke="#93532f"
+        fill="none"
+        stroke-dasharray="4 10"
+        stroke-linecap="round"
+        stroke-width="4"
+      />
+    </svg>
+    {stops.map(({ id, href, label }, i) => (
+      <a href={href} style={`--lean:${[4, -5, 3, -4, 4, -4][i]}deg`}>
+        <img src={`/map-${id}.webp`} alt="" width="128" height="96" loading="lazy" />
+        <strong>{label}</strong>
+      </a>
+    ))}
+  </nav>
+  <footer>
+    <div class="marks">
+      {['seal', 'calico', 'lilac', 'lynx'].map((cat) => (
+        <img src={`/cat-${cat}.png`} data-cat={cat} width="44" height="44" alt="" />
+      ))}
+    </div>
+    <p>{ui.collect}</p>
+    <a id="reward" href="/picnic.webp" download="alan-cunha-picnic.webp" hidden>
+      {ui.wallpaper} <Icon name="down" />
+    </a>
+  </footer>
+</div>
+
+<style>
+  #atlas {
+    margin: auto;
+    width: min(93vw, 52rem);
+    padding: clamp(1rem, 3vw, 2.3rem);
+    border: 3px solid #17142e;
+    border-radius: 1.35rem;
+    color: #211d38;
+    background:
+      linear-gradient(
+        90deg,
+        transparent 31%,
+        #aa603314 33.15%,
+        #fffaef96 33.4%,
+        transparent 35%,
+        transparent 64%,
+        #a76e431c 66.5%,
+        #fffaef96 66.8%,
+        transparent 69%
+      ),
+      repeating-linear-gradient(0deg, transparent 0 25px, #a2784324 25px 26px),
+      repeating-linear-gradient(90deg, transparent 0 25px, #a2784324 25px 26px), #fff0cd;
+    box-shadow:
+      0 7px #cb8456,
+      0 10px #17142e,
+      0 2rem 7rem #0e0d2ba8;
+    max-height: 88svh;
+    overscroll-behavior: contain;
+    text-align: center;
+  }
+  #atlas::backdrop {
+    background: #090825b8;
+    backdrop-filter: blur(9px);
+  }
+  button {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.65rem;
+    cursor: pointer;
+    border: 2px solid;
+    background: #ffd161;
+    font-size: 1.45rem;
+    width: 2.4rem;
+    height: 2.4rem;
+    border-radius: 50%;
+    color: inherit;
+  }
+  h2 {
+    font-size: clamp(1.3rem, 4vw, 2.5rem);
+  }
+  nav {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.4rem;
+    margin-block: 1.6rem;
+    align-items: center;
+  }
+  nav svg {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+  }
+  nav a {
+    display: grid;
+    gap: 0.35rem;
+    justify-items: center;
+    rotate: var(--lean);
+    font-weight: 800;
+    transition:
+      scale 0.2s,
+      rotate 0.2s;
+    text-decoration: none;
+    color: inherit;
+  }
+  nav img {
+    height: clamp(4rem, 14svh, 8.5rem);
+    width: auto;
+    object-fit: cover;
+    border: 4px solid #fff9ed;
+    border-radius: 22% 42% 28% 36%;
+    box-shadow: 0 4px #231938;
+  }
+  nav a:nth-last-child(3) {
+    grid-area: 2/3;
+  }
+  nav a:last-child {
+    grid-area: 2/1;
+  }
+  nav a:hover,
+  nav a:focus-visible {
+    scale: 1.08;
+    rotate: 0deg;
+  }
+  strong {
+    font-size: 0.88rem;
+    background: #211d38;
+    color: white;
+    padding: 0.1em 0.7em;
+    border-radius: 0.5em;
+  }
+  footer {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    border-top: 2px dashed #93532f75;
+    padding-top: 1rem;
+  }
+  :global(html:not([data-scene='ready'])) footer:has([hidden]) {
+    display: none;
+  }
+  .marks {
+    display: flex;
+  }
+  [data-cat]:not(.found) {
+    filter: brightness(0.25) sepia(1);
+    opacity: 0.42;
+  }
+  p {
+    font-size: 0.86rem;
+    max-width: 23rem;
+    font-weight: 650;
+  }
+  footer a {
+    color: #251431;
+    font-weight: 800;
+  }
+  footer:has(a:not([hidden])) p {
+    display: none;
+  }
+  :focus-visible {
+    outline-color: #86264b;
+  }
+  @media (max-width: 620px) {
+    nav {
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem 0.6rem;
+    }
+    nav a:nth-last-child(3),
+    nav a:last-child {
+      grid-area: auto;
+    }
+    nav svg {
+      display: none;
+    }
+    nav img {
+      height: clamp(3rem, 10vh, 6rem);
+    }
+    strong {
+      font-size: 0.78rem;
+    }
+    footer {
+      display: grid;
+      justify-items: center;
+      gap: 0.45rem;
+    }
+    .marks img {
+      width: 2rem;
+    }
+    h2 {
+      padding-inline: 1.8rem;
+    }
+  }
+</style>

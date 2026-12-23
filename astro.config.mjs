@@ -20,5 +20,10 @@ export default defineConfig({
   trailingSlash: 'never',
   build: { format: 'file' },
   vite: { build: { rolldownOptions: { output: { codeSplitting } } } },
-  integrations: [sitemap({ serialize: (item) => ({ ...item, links: links.get(new URL(item.url).href) }) })],
+  integrations: [
+    sitemap({
+      filter: (url) => !url.includes('/studio/'),
+      serialize: (item) => ({ ...item, links: links.get(new URL(item.url).href) }),
+    }),
+  ],
 });

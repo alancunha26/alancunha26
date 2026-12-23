@@ -1,0 +1,427 @@
+---
+import { getProfile, groupRoles } from '../data/profile';
+import { paths, otherLocale, type Locale } from '../i18n/routes';
+import { getUi } from '../i18n/ui';
+import Icon from './Icon.astro';
+import Felis from './Felis.astro';
+import Study from './Study.astro';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const { person, projects, roles } = getProfile(locale);
+const ui = getUi(locale);
+const pt = locale === 'pt-BR';
+const other = otherLocale(locale);
+---
+
+<Study locale={locale} name="Eclipse">
+  <canvas aria-hidden="true"></canvas>
+  <header>
+    <a href="#top" aria-label={ui.home} class="mark">
+      <svg viewBox="-20 -20 40 40" width="42" height="42" aria-hidden="true">
+        {Array.from({ length: 24 }, (_, i) => (
+          <path
+            d={i % 2 ? 'M0 7V16' : 'M0 6V20'}
+            stroke="currentColor"
+            stroke-width="1.5"
+            transform={`rotate(${15 * i})`}
+          />
+        ))}
+      </svg>
+    </a>
+    <nav>
+      <a href="#projects">{ui.projects}</a>
+      <a href="#experience">{ui.experience}</a>
+      <a href="#contact">{ui.contact}</a>
+    </nav>
+    <a class="lang" href={pt ? '/studio/eclipse' : '/pt-br/studio/eclipse'} lang={other}>
+      {pt ? 'EN' : 'PT'}
+    </a>
+    <a class="resume" href={paths.resume[locale]}>
+      {ui.resume} <Icon name="outbound" />
+    </a>
+    <button hidden aria-label={ui.pause} title={ui.pause} data-play={ui.play} data-pause={ui.pause}>
+      <span>Ⅱ</span>
+      <span>▶</span>
+    </button>
+  </header>
+  <main>
+    <section data-flight="0" id="top">
+      <div class="title">
+        <p class="label">
+          <i /> {person.title}
+        </p>
+        <h1>
+          Alan <br />
+          Cunha<span>.</span>
+        </h1>
+        <p>{person.intro}</p>
+      </div>
+      <div class="footer">
+        <a href="#projects" class="label">
+          <Icon name="down" /> {ui.explore}
+        </a>
+        <span class="label">{person.location}</span>
+      </div>
+    </section>
+    <div id="projects">
+      {projects.map(({ id, name, summary, detail, stack, link }, i) => (
+        <section data-flight={i + 1} id={id}>
+          <div>
+            <p class="label">
+              0{i + 1} / 03 &nbsp; ✧ &nbsp; {ui.projects}
+            </p>
+            <h2>{name}</h2>
+            <p>{summary}</p>
+            <details>
+              <summary>{pt ? 'Como funciona' : 'How it works'}</summary>
+              <p>{detail}</p>
+            </details>
+            <p class="stack">{stack.join(' · ')}</p>
+            {link && (
+              <a class="out" href={link.href}>
+                {link.label} <Icon name="outbound" />
+              </a>
+            )}
+          </div>
+        </section>
+      ))}
+    </div>
+    <section data-flight="4" id="experience">
+      <div>
+        <p class="label">
+          <i /> {ui.experience}
+        </p>
+        {groupRoles(roles).map(({ company, roles }) => (
+          <details name="company">
+            <summary>
+              <span>{roles[0]?.start.slice(0, 4)}</span>
+              {company}
+            </summary>
+            {roles.map((role) => (
+              <p>
+                <strong>{role.title}</strong> · {role.period}
+                <br />
+                {role.highlights.join(' ')}
+              </p>
+            ))}
+          </details>
+        ))}
+        <a class="out" href={paths.resume[locale]}>
+          {ui.readResume} <Icon name="outbound" />
+        </a>
+      </div>
+    </section>
+    <section data-flight="5" id="contact">
+      <figure>
+        <Felis />
+        <figcaption>{ui.felis}</figcaption>
+      </figure>
+      <div>
+        <p class="label">
+          <i />
+          {ui.contact}
+        </p>
+        <h2>{ui.sayHi}</h2>
+        <p>{ui.sayHiText}</p>
+        <a class="out" href={'mailto:' + person.email}>
+          {person.email} <Icon name="outbound" />
+        </a>
+        <p class="links">
+          <a href={person.github}>GitHub</a>
+          <a href={person.linkedin}>LinkedIn</a>
+        </p>
+      </div>
+    </section>
+  </main>
+</Study>
+<script>
+  import { sky } from '../scene/skyline';
+  sky(document.querySelector('canvas')!, document.querySelector('header button')!);
+</script>
+<style>
+  @font-face {
+    font-family: Space;
+    font-weight: 300 700;
+    font-display: swap;
+    src: url('@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2') format('woff2');
+  }
+  :global(body) {
+    background: #04050c;
+    font-family: Space, system-ui, sans-serif;
+    color: #fffbf2;
+  }
+  canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100lvh;
+    pointer-events: none;
+  }
+  main {
+    position: relative;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  a:hover,
+  button:hover,
+  summary:hover {
+    color: #ffc788;
+  }
+  header,
+  nav,
+  .resume,
+  .label,
+  .footer,
+  .out,
+  summary,
+  .links {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  header {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 3;
+    padding: 1.35rem var(--gutter) 2.1rem;
+    gap: 2rem;
+    background: linear-gradient(#04050ce8, transparent);
+    font-size: 0.89rem;
+  }
+  .mark {
+    display: flex;
+  }
+  nav {
+    margin-left: 1.1rem;
+    gap: 2rem;
+  }
+  .lang {
+    margin-left: auto;
+  }
+  .resume {
+    border-bottom: 1px solid #fff9;
+    gap: 0.65rem;
+  }
+  button {
+    border: 1px solid #fff8;
+    border-radius: 50%;
+    background: none;
+    color: inherit;
+    font: 600 0.82rem/1 Space;
+    width: 2.25rem;
+    height: 2.25rem;
+    cursor: pointer;
+  }
+  button span:last-child,
+  button[aria-pressed='true'] span:first-child {
+    display: none;
+  }
+  button[aria-pressed='true'] span:last-child {
+    display: inline;
+  }
+  section {
+    position: relative;
+    min-height: 110svh;
+    display: flex;
+    align-items: center;
+    padding: 6rem 7.5vw 8rem;
+    gap: 8vw;
+  }
+  #top,
+  #contact {
+    min-height: 100svh;
+  }
+  #top {
+    padding-bottom: 5.5rem;
+  }
+  header:has(button[hidden]) + main #top {
+    background: url('/eclipse.webp') 69% 53% / cover no-repeat;
+  }
+  section > div:not(.footer) {
+    width: min(36vw, 32rem);
+  }
+  #projects section:nth-child(odd) {
+    justify-content: end;
+  }
+  #top .title {
+    width: min(41vw, 38rem);
+  }
+  section .footer {
+    position: absolute;
+    bottom: 2.2rem;
+    left: var(--gutter);
+    right: var(--gutter);
+    justify-content: space-between;
+    width: auto;
+  }
+  .label,
+  summary span,
+  .stack {
+    font: 500 clamp(0.65rem, 0.87vw, 0.87rem)/1.4 monospace;
+    letter-spacing: 0.16em;
+    color: #dbc8b7;
+    text-transform: uppercase;
+  }
+  .label i {
+    width: 2.4em;
+    height: 1px;
+    background: #ffae6b;
+  }
+  h1,
+  h2 {
+    font:
+      450 clamp(4rem, min(11.8vw, 20svh), 14rem)/0.88 Space,
+      sans-serif;
+    letter-spacing: -0.071em;
+    margin: 0.16em 0 0.22em -0.04em;
+  }
+  h1 span {
+    color: #ff9c5b;
+  }
+  h2 {
+    font-size: clamp(3rem, 6.5vw, 8rem);
+    line-height: 1;
+  }
+  section p:not(.label, .stack),
+  figcaption {
+    max-width: 23rem;
+    line-height: 1.56;
+    color: #c3c3ce;
+    font-weight: 400;
+  }
+  .title p:last-child {
+    max-width: 21em;
+    font-size: clamp(0.94rem, 1.32vw, 1.24rem);
+  }
+  details {
+    margin-top: 1.6rem;
+  }
+  summary {
+    list-style: none;
+    cursor: pointer;
+    border-block: 1px solid #c3bfd94f;
+    padding: 0.68rem 0;
+    font-size: 1rem;
+  }
+  summary::after {
+    content: '+';
+    margin-left: auto;
+    font-size: 1.4rem;
+  }
+  details[open] summary::after {
+    content: '−';
+  }
+  details p {
+    margin-block: 0.8rem;
+    font-size: 0.9em;
+  }
+  #experience summary {
+    font-size: clamp(1.25rem, 2.3vw, 2.75rem);
+    letter-spacing: -0.045em;
+    border-top: 0;
+  }
+  #experience summary span {
+    letter-spacing: 0.05em;
+  }
+  #experience details + details {
+    margin-top: 0;
+  }
+  .out {
+    width: fit-content;
+    margin-top: 2rem;
+    border-bottom: 1px solid;
+    padding-bottom: 0.4rem;
+  }
+  .stack {
+    margin-top: 1rem;
+    letter-spacing: 0.06em;
+    line-height: 1.75;
+  }
+  .links {
+    margin-top: 2rem;
+  }
+  figure {
+    width: 39vw;
+    text-align: center;
+  }
+  figure :global(svg) {
+    max-height: 56svh;
+  }
+  figcaption {
+    margin: auto;
+    font-size: 0.78rem;
+  }
+  @media (max-aspect-ratio: 1.06) {
+    header:has(button[hidden]) + main #top {
+      background-image: linear-gradient(transparent 37svh, #04050c 60svh), url('/eclipse-phone.webp');
+      background-size:
+        100% 100%,
+        auto 100svh;
+      background-position: center top;
+    }
+    section {
+      padding: 53svh 7vw 10svh;
+      align-items: start;
+      background: linear-gradient(transparent 37svh, #04050ceb 58svh, #04050c 85%, transparent);
+    }
+    section > div:not(.footer),
+    #top .title {
+      width: 100%;
+    }
+    h1 {
+      font-size: clamp(3rem, 13.4vw, 7rem);
+      margin-block: 0.36em;
+    }
+    h1 br {
+      display: none;
+    }
+
+    h2 {
+      font-size: clamp(2.75rem, 11vw, 6rem);
+    }
+    #top {
+      padding-top: 55svh;
+    }
+    .footer {
+      bottom: 1.5rem;
+    }
+    #contact {
+      flex-direction: column;
+      padding-top: 4.6rem;
+    }
+    figure {
+      width: min(78vw, 42svh);
+      margin-inline: auto;
+    }
+    .label {
+      font-size: 0.66rem;
+      letter-spacing: 0.09em;
+    }
+    .footer span {
+      font-size: 0.6rem;
+    }
+  }
+  @media (max-width: 780px) {
+    header {
+      gap: 1rem;
+      padding-block: 1rem;
+    }
+    nav {
+      display: none;
+    }
+    .mark :global(svg) {
+      width: 2rem;
+    }
+    h1 {
+      font-size: min(13vw, 10svh);
+    }
+    .footer {
+      gap: 0.35rem;
+    }
+  }
+</style>

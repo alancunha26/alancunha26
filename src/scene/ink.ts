@@ -188,7 +188,7 @@ export class Outline {
   private readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly material: ShaderMaterial;
 
-  constructor(lineColor: string) {
+  constructor(lineColor: string, printCell = 0) {
     const [color, shape] = this.target.textures as [WebGLRenderTarget['texture'], WebGLRenderTarget['texture']];
     color.minFilter = color.magFilter = LinearFilter;
     shape.type = HalfFloatType;
@@ -203,6 +203,7 @@ export class Outline {
         uShape: { value: shape },
         uTexel: { value: new Vector2() },
         uLine: { value: ink(lineColor) },
+        uCell: { value: printCell },
         uWidth: { value: 1.5 },
         uVeil: { value: new Vector2(-2, -1) },
       },
@@ -222,6 +223,7 @@ export class Outline {
         uniform vec2 uTexel;
         uniform vec3 uLine;
         uniform float uWidth;
+        uniform float uCell;
         uniform vec2 uVeil;
 
         float difference(vec4 a, vec4 b) {
@@ -248,6 +250,16 @@ export class Outline {
           float clear = smoothstep(uVeil.x, uVeil.y, vUv.x);
           float veil = mix(mix(0.3, 1.0, clear), clear, solid);
           outColor = vec4(mix(base.rgb, uLine * cover, line), cover) * veil;
+          if (uCell > 0.0 && cover > 0.0) {
+            vec2 screen = mat2(0.866,0.5,-0.5,0.866) * gl_FragCoord.xy / uCell;
+            vec2 dotXY = fract(screen) - 0.5;
+            float value = dot(outColor.rgb, vec3(.25,.6,.15));
+            float density = 1.0 - smoothstep(.13,.96,value);
+            float tone = 1.0 - smoothstep(.51*density-.04,.51*density+.04,dot(dotXY,dotXY));
+            vec3 paper = vec3(.975,.949,.867);
+            vec3 blue = mix(vec3(.052,.064,.24),vec3(.087,.225,.831),smoothstep(.03,.32,value));
+            outColor.rgb = cover * mix(paper,blue,mix(tone,density,.24));
+          }
         }
       `,
     });

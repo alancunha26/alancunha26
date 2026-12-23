@@ -444,6 +444,10 @@ export class Cat extends Group {
     this.update(0);
   }
 
+  get coat() {
+    return this.options.coat;
+  }
+
   /** Shuts its eyes and leans into the hand for a moment. */
   pet() {
     this.happyUntil = this.now + 1.8;

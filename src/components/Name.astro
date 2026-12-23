@@ -8,93 +8,67 @@ const [first, last] = name.split(' ');
 ---
 
 <h1>
-  <span>{first}
-    <svg aria-hidden="true" viewBox="0 0 128 96">
-      <path class="orbit" d="M8 82C51 77 118 38 109 22C99 5 44 37 23 52" pathLength="1" />
-      <path class="star" fill="var(--yellow)" d="M54 17Q57 45 81 49Q58 52 54 80Q51 53 27 49Q51 45 54 17Z" />
-      <path fill="var(--cyan)" d="M100 50Q102 62 111 64Q102 66 100 78Q98 66 89 64Q98 62 100 50Z" />
-      <circle fill="var(--pink)" cx="108" cy="22" r="7" />
-    </svg>
-  </span> <span>{last}</span>
+  <span>{name}</span>
+  <svg viewBox="0 0 1200 250" aria-hidden="true">
+    <defs>
+      <path id="arc" d="M40 186 Q600 9 1160 186" />
+      <linearGradient id="cream" x2="0" y2="1">
+        <stop stop-color="#fffef1" />
+        <stop offset="0.7" stop-color="#fff2ca" />
+        <stop offset="1" stop-color="#ffd696" />
+      </linearGradient>
+      <linearGradient id="gold" x2="0" y2="1">
+        <stop stop-color="#fff0a1" />
+        <stop offset="0.7" stop-color="#ffbe53" />
+        <stop offset="1" stop-color="#ff8956" />
+      </linearGradient>
+      <text id="name" transform="translate(0 16) scale(1 1.24)" text-anchor="middle">
+        <textPath href="#arc" startOffset="50%" textLength="1120" lengthAdjust="spacingAndGlyphs">
+          {first} {last}
+        </textPath>
+      </text>
+      <clipPath id="family">
+        <rect x="534" y="0" width="666" height="270" />
+      </clipPath>
+    </defs>
+    <g stroke="#110f2a" stroke-linejoin="round">
+      <use href="#name" y="18" stroke-width="16" />
+      <use href="#name" y="9" stroke-width="12" stroke="#cf5859" />
+      <use href="#name" stroke-width="9" />
+    </g>
+    <use href="#name" fill="url(#cream)" />
+    <use href="#name" fill="url(#gold)" clip-path="url(#family)" />
+  </svg>
 </h1>
 
 <style>
   h1 {
-    width: max-content;
-    font-size: clamp(4rem, 8.1vw, 8.7rem);
-    line-height: 0.91;
-    letter-spacing: -0.035em;
-    transform: rotate(-4deg);
-    color: #fff6e6;
-    -webkit-text-stroke: 0.056em #12131c;
-    paint-order: stroke fill;
-    text-shadow: 0 0.05em #57547c, 0 0.09em #12131c;
-    margin-block: 0.09em 0.18em;
+    width: min(89vw, 146svh);
+    margin-inline: auto;
+    position: relative;
   }
 
   span {
-    display: block;
-    position: relative;
-    width: max-content;
-  }
-
-  span + span {
-    color: var(--yellow);
-    text-shadow: 0 0.05em #ae6556, 0 0.09em #12131c;
+    position: absolute;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   svg {
-    position: absolute;
-    top: 0.03em;
-    left: 100%;
-    width: 1.14em;
-    filter: drop-shadow(0 0.02em #12131c);
+    width: 100%;
+    overflow: visible;
   }
 
-  .orbit {
-    fill: none;
-    stroke: #a39ce2;
-    stroke-width: 2.5;
-    stroke-linecap: round;
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    span {
-      animation: arrive 650ms cubic-bezier(0.2, 0.8, 0.26, 1.3) backwards;
-    }
-
-    span + span {
-      animation-delay: 90ms;
-    }
-
-    .orbit {
-      stroke-dasharray: 1;
-      animation: trace 750ms 0.35s ease-out backwards;
-    }
-  }
-
-  :global([data-playing]) .star {
-    transform-origin: 54px 49px;
-    animation: twinkle 4s ease-in-out infinite;
-  }
-
-  @keyframes arrive {
-    from { transform: translateY(0.2em) rotate(4deg) scale(0.88); }
-  }
-
-  @keyframes trace {
-    from { stroke-dashoffset: 1; }
-  }
-
-  @keyframes twinkle {
-    45% { transform: scale(0.8); }
-    65% { transform: scale(1.08) rotate(90deg); }
-    100% { transform: rotate(90deg); }
+  text {
+    text-transform: uppercase;
+    font: 400 138px var(--display);
+    letter-spacing: -2px;
+    word-spacing: 28px;
   }
 
   @media (max-width: 899px), (max-aspect-ratio: 1/1) {
     h1 {
-      font-size: clamp(3rem, min(18vw, 17svh), 6rem);
+      width: min(96vw, 94svh);
     }
   }
 </style>
