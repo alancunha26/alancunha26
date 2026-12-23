@@ -13,6 +13,12 @@ import { Sky } from './sky';
 export interface Shot extends Site {
   /** Degrees between straight up and the way the site points. 0 is on the horizon, 90 faces the viewer. */
   tilt: number;
+  /** Camera roll in degrees. */
+  bank: number;
+  /** Where the text sits, from 0 on the left to 1 on the right. */
+  side?: number;
+  /** Downward shift as a fraction of screen height while the next section scrolls in. */
+  drop?: number;
   /** How many world units must fit in the clear part of the screen, in both directions. */
   frame: number;
   /** Height of the target above the ground. */
@@ -104,7 +110,7 @@ export class Stage {
     return true;
   }
 
-  private aim({ lat, lon, tilt, frame, lift, closeness }: Shot) {
+  private aim({ lat, lon, tilt, bank, drop = 0, side = 0, frame, lift, closeness }: Shot) {
     const { width, height, density } = this.size;
     const { clearing } = this;
     this.planet.rotation.set((tilt - (90 - lat)) * DEGREE, -lon * DEGREE, 0, 'XYZ');
@@ -122,11 +128,12 @@ export class Stage {
     this.camera.far = distance + 130;
     this.camera.position.set(this.focus.x, this.focus.y + distance * 0.09, this.focus.z + distance);
     this.camera.lookAt(this.focus);
+    this.camera.rotateZ(bank * DEGREE);
     this.camera.setViewOffset(
       width,
       height,
-      (0.5 - clearing.left - clearing.width / 2) * width,
-      (0.5 - clearing.top - clearing.height / 2) * height,
+      (0.5 - clearing.left - clearing.width / 2) * (1 - 2 * side) * width,
+      (0.5 - clearing.top - clearing.height / 2 - drop) * height,
       width,
       height,
     );

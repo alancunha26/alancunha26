@@ -26,7 +26,9 @@ const dictionary = {
       'Outro gato perdido: Felis, uma constelação de 1799 que os astrônomos depois abandonaram. As estrelas aqui são reais. As linhas são um chute.',
   },
   readResume: { en: 'Read my resume', 'pt-BR': 'Ver meu currículo' },
-  emailMe: { en: 'Email me', 'pt-BR': 'Me manda um e-mail' },
+  emailMe: { en: 'Email me', 'pt-BR': 'Enviar e-mail' },
+  explore: { en: 'Explore', 'pt-BR': 'Explorar' },
+  backToTop: { en: 'Back to the observatory', 'pt-BR': 'Voltar ao observatório' },
   planetHint: {
     en: 'Drag the planet to spin it. The four cats are mine, and they like to be petted.',
     'pt-BR': 'Arraste o planeta para girar. Os quatro gatos são meus e gostam de carinho.',
@@ -35,10 +37,7 @@ const dictionary = {
     en: 'Illustration: a small planet at night, with an observatory, a city, a tram and four cats.',
     'pt-BR': 'Ilustração: um pequeno planeta à noite, com um observatório, uma cidade, um bonde e quatro gatos.',
   },
-  experienceIntro: {
-    en: 'Each tram stop is a job, newest first.',
-    'pt-BR': 'Cada parada do bonde é um emprego, do mais recente ao mais antigo.',
-  },
+  stop: { en: 'Stop', 'pt-BR': 'Parada' },
   sayHi: { en: 'Say hi', 'pt-BR': 'Manda um oi' },
   sayHiText: { en: 'Write to me in English or Portuguese.', 'pt-BR': 'Pode escrever em português ou inglês.' },
   siameseFact: {
@@ -47,6 +46,7 @@ const dictionary = {
       'O pelo dos siameses só produz pigmento escuro onde a pele é mais fria. Por isso as orelhas, as patas e o rabo são escuros.',
   },
   pause: { en: 'Pause animation', 'pt-BR': 'Pausar animação' },
+  play: { en: 'Play animation', 'pt-BR': 'Reproduzir animação' },
   goHome: { en: 'Go to the home page', 'pt-BR': 'Ir para a página inicial' },
 } satisfies Record<string, Localized>;
 

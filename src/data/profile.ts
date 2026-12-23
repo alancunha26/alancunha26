@@ -303,6 +303,17 @@ function formatPeriod({ start, end }: RoleSource, locale: Locale) {
   return { from, joiner, to, period: `${from} ${joiner} ${to}` };
 }
 
+/** Consecutive roles at one employer share a resume entry and a tram stop. */
+export function groupRoles(roles: readonly Role[]) {
+  const companies: { company: string; about: string; roles: Role[] }[] = [];
+  for (const role of roles) {
+    const previous = companies.at(-1);
+    if (previous?.company === role.company) previous.roles.push(role);
+    else companies.push({ company: role.company, about: role.about, roles: [role] });
+  }
+  return companies;
+}
+
 /** Every fact about Alan, in one language. */
 export function getProfile(locale: Locale): Profile {
   const country = person.country[locale];

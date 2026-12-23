@@ -1,8 +1,10 @@
 ---
-import { getProfile, type Role } from '../data/profile';
+import { getProfile, groupRoles } from '../data/profile';
 import { getMeta } from '../i18n/meta';
 import { paths, resumePdf, type Locale } from '../i18n/routes';
 import { getUi } from '../i18n/ui';
+import Icon from './Icon.astro';
+import Name from './Name.astro';
 import Page from '../layouts/Page.astro';
 import LanguageSwitch from './LanguageSwitch.astro';
 
@@ -12,58 +14,49 @@ interface Props {
 
 const { locale } = Astro.props;
 const { person, projects, roles } = getProfile(locale);
+const companies = groupRoles(roles);
 const ui = getUi(locale);
-
-/** One tram stop for each company, so roles at the same company share a stop. */
-const companies = roles.reduce<{ company: string; about: string; roles: Role[] }[]>((list, role) => {
-  const latest = list.at(-1);
-  if (latest?.company === role.company) latest.roles.push(role);
-  else list.push({ company: role.company, about: role.about, roles: [role] });
-  return list;
-}, []);
 ---
 
 <Page locale={locale} page="home" {...getMeta('home', locale)}>
-  <canvas id="scene" class="scene" role="img" aria-label={ui.sceneDescription}></canvas>
-  <noscript><img class="scene fallback" src="/planet.webp" alt={ui.sceneDescription} width="1600" height="1000" /></noscript>
+  <img class="scene poster" src="/planet.webp" alt={ui.sceneDescription} width="1600" height="1000" fetchpriority="low" />
+  <canvas id="scene" class="scene" aria-hidden="true"></canvas>
 
-  <header>
+  <header id="top">
     <nav>
+      <img src="/icon.png" alt="" width="44" height="44" />
       <a class="jump" href="#projects">{ui.projects}</a>
       <a class="jump" href="#experience">{ui.experience}</a>
       <a class="jump" href="#contact">{ui.contact}</a>
-      <a href={paths.resume[locale]}>{ui.resume}</a>
+      <a class="resume" href={paths.resume[locale]}>{ui.resume}</a>
       <LanguageSwitch locale={locale} page="home" />
     </nav>
   </header>
 
   <main>
     <section class="hero" data-shot="home">
-      <h1>{person.name}</h1>
-      <p class="job">{person.title}<br />{person.location}</p>
+      <p class="label"><Icon name="pin" /> {person.location}</p>
+      <Name name={person.name} />
+      <p class="job">{person.title}</p>
       <p>{person.intro}</p>
       <p class="actions">
-        <a class="button" href={paths.resume[locale]}>{ui.readResume}</a>
-        <a href={`mailto:${person.email}`}>{ui.emailMe}</a>
+        <a class="button" href={paths.resume[locale]}>{ui.readResume} <Icon name="arrow" /></a>
+        <a class="mail" href={`mailto:${person.email}`}><Icon name="mail" /> {ui.emailMe}</a>
       </p>
       <p class="hint">{ui.planetHint}</p>
+      <a class="explore label" href="#projects"><Icon name="down" /> {ui.explore}</a>
     </section>
 
     <div id="projects">
       {
-        projects.map(({ id, name, summary, detail, stack, link }) => (
-          <section id={id} data-shot={id}>
+        projects.map(({ id, name, summary, detail, stack, link }, i) => (
+          <section id={id} data-shot={id} data-side="right">
+            <p class="label"><Icon name={id} /> {ui.projects} <span>0{i + 1} / 0{projects.length}</span></p>
             <h2>{name}</h2>
             <p class="lead">{summary}</p>
             <p>{detail}</p>
-            <p class="stack">{stack.join(', ')}</p>
-            {link && (
-              <p class="actions">
-                <a class="button" href={link.href}>
-                  {link.label}
-                </a>
-              </p>
-            )}
+            <ul class="stack">{stack.map((skill) => <li>{skill}</li>)}</ul>
+            {link && <a class="button" href={link.href}>{link.label} <Icon name="outbound" /></a>}
           </section>
         ))
       }
@@ -73,12 +66,14 @@ const companies = roles.reduce<{ company: string; about: string; roles: Role[] }
       {
         companies.map(({ company, about, roles }, i) => (
           <section data-shot={`stop-${i}`}>
-            {i === 0 && (
-              <div class="intro">
-                <h2>{ui.experience}</h2>
-                <p class="lead">{ui.experienceIntro}</p>
+            <div class="line">
+              {i === 0 ? <h2 class="label"><Icon name="tram" /> {ui.experience}</h2> :
+                <p class="label"><Icon name="tram" /> {ui.experience}</p>}
+              <div class="track" aria-hidden="true">
+                {companies.map((_, stop) => <span class:list={{ here: i === stop, passed: i > stop }} />)}
               </div>
-            )}
+              <p class="label">{ui.stop} 0{i + 1}</p>
+            </div>
             <h3>{company}</h3>
             <p class="about">{about}</p>
             {roles.map(({ title, period, highlights }) => (
@@ -99,21 +94,26 @@ const companies = roles.reduce<{ company: string; about: string; roles: Role[] }
       }
     </div>
 
-    <section id="contact" data-shot="contact">
+    <section id="contact" data-shot="contact" data-side="right">
       <h2>{ui.sayHi}</h2>
       <p class="lead">{ui.sayHiText}</p>
-      <p><a class="email" href={`mailto:${person.email}`}>{person.email}</a></p>
+      <a class="button" href={`mailto:${person.email}`}><Icon name="mail" /> {person.email}</a>
       <ul class="links">
         <li><a href={person.github}>GitHub</a></li>
         <li><a href={person.linkedin}>LinkedIn</a></li>
         <li><a href={paths.resume[locale]}>{ui.resume}</a></li>
         <li><a href={resumePdf[locale]}>{ui.resumePdf}</a></li>
       </ul>
-      <p class="hint">{ui.siameseFact}</p>
+      <p class="fact"><img src="/icon.png" width="54" height="54" alt="" /> {ui.siameseFact}</p>
+      <a class="back label" href="#top"><Icon name="down" /> {ui.backToTop}</a>
     </section>
   </main>
 
-  <button id="motion" class="motion" type="button" aria-pressed="false" aria-label={ui.pause} title={ui.pause} hidden>
+  <button id="motion" class="motion" type="button" aria-pressed="false" aria-label={ui.pause}
+    title={ui.pause} data-play={ui.play} data-pause={ui.pause} hidden>
+    <svg class="progress" viewBox="0 0 48 48" aria-hidden="true">
+      <circle cx="24" cy="24" r="22" fill="none" pathLength="1" />
+    </svg>
     <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
       <path class="pause" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"></path>
       <path class="play" d="M8 4.5v15l11.5-7.5z"></path>
@@ -128,12 +128,8 @@ const companies = roles.reduce<{ company: string; about: string; roles: Role[] }
   import('../scene/run')
     .then(({ run }) => run(canvas, toggle))
     .catch((error: unknown) => {
-      console.error(error);
-      const picture = new Image(1600, 1000);
-      picture.src = '/planet.webp';
-      picture.alt = canvas.getAttribute('aria-label') ?? '';
-      picture.className = 'scene fallback';
-      canvas.replaceWith(picture);
+      console.warn('Could not open the planet', error);
+      canvas.remove();
     });
 </script>
 
@@ -143,31 +139,38 @@ const companies = roles.reduce<{ company: string; about: string; roles: Role[] }
     inset: 0;
     width: 100%;
     height: 100lvh;
-    opacity: 0;
-    transition: opacity 0.6s;
+    pointer-events: none;
   }
 
-  :global([data-scene='ready']) .scene,
-  :global(.fallback) {
-    opacity: 1;
-  }
-
-  :global(.fallback) {
+  .poster {
     object-fit: cover;
     object-position: 70% 30%;
+  }
+
+  canvas {
+    visibility: hidden;
+  }
+
+  :global([data-scene='ready']) .poster {
+    opacity: 0;
+  }
+
+  :global([data-scene='ready']) canvas {
+    visibility: visible;
   }
 
   header {
     position: absolute;
     inset: 0 0 auto;
     z-index: 1;
-    padding: 1.5rem var(--gutter);
+    padding: clamp(1rem, 3vh, 2rem) var(--gutter);
   }
 
   nav {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1.5rem;
+    align-items: center;
+    gap: clamp(1rem, 2.1vw, 2rem);
+    font-size: clamp(0.85rem, 1.25vw, 1rem);
   }
 
   nav a {
@@ -181,153 +184,290 @@ const companies = roles.reduce<{ company: string; about: string; roles: Role[] }
     text-decoration-color: currentColor;
   }
 
+  nav .resume {
+    display: none;
+  }
+
   main {
     position: relative;
     padding-inline: var(--gutter);
-    /* Vertical swipes scroll the page and sideways ones turn the planet. */
-    touch-action: pan-y;
+    touch-action: pan-y pinch-zoom;
+    overflow: clip;
   }
 
   section {
+    --accent: var(--yellow);
     display: grid;
     align-content: center;
     justify-items: start;
-    gap: 1.25rem;
+    gap: 1.15rem;
     max-width: min(34rem, 32.5vw);
-    min-height: 130svh;
+    min-height: 125svh;
+    padding-block: 4rem;
   }
 
   .hero {
+    position: relative;
     min-height: 100svh;
-    padding-block: 5rem 2rem;
+    padding-block: 5.1rem 4.6rem;
+    gap: clamp(0.8rem, 2.05vh, 1.4rem);
   }
 
-  h1 {
-    font-size: clamp(3.5rem, 7.4vw, 7rem);
-    line-height: 0.95;
+  .label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    font: 750 0.78rem/1.3 var(--body);
+    text-transform: uppercase;
+    letter-spacing: 0.115em;
+    color: var(--accent);
   }
 
-  h2 {
-    font-size: clamp(2.4rem, 4.2vw, 4rem);
+  .label span {
+    color: var(--muted);
+    margin-left: 0.4rem;
   }
 
-  h3 {
-    font-size: clamp(1.6rem, 2.4vw, 2.25rem);
-  }
-
-  h4 {
-    font-weight: 700;
+  .hero .label:first-child {
+    color: var(--cyan);
   }
 
   .job {
-    color: var(--yellow);
-    font-size: 1.25em;
-    font-weight: 600;
-    line-height: 1.4;
+    font-size: clamp(1.1rem, 1.9vw, 1.6rem);
+    line-height: 1.3;
+    color: #f4edff;
+    font-weight: 750;
+    margin-bottom: -0.45rem;
   }
 
-  .lead {
-    font-size: 1.2em;
-    line-height: 1.5;
-  }
-
-  .stack,
-  .about,
-  .period,
-  .hint {
-    color: var(--muted);
-  }
-
-  .hint {
-    max-width: 24rem;
-    margin-top: 1rem;
-    font-size: 0.9em;
-  }
-
-  .actions {
+  .actions, .links {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1rem 1.75rem;
-    margin-top: 0.5rem;
+    gap: 1rem 1.2rem;
+    margin-block: 0.6rem;
+  }
+
+  .button, .mail {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-weight: 700;
   }
 
   .button {
-    padding: 0.7rem 1.3rem;
-    border-radius: 0.7rem;
-    background: var(--yellow);
-    color: var(--night);
-    font-weight: 700;
+    --edge: #11121d;
+    padding: 0.69rem 1.25rem;
+    border-radius: 2rem;
+    background: var(--accent);
+    color: var(--edge);
+    border: 2px solid var(--edge);
+    box-shadow: 0 4px color-mix(in srgb, var(--accent) 58%, #522750), 0 6px 0 1px var(--edge);
     text-decoration: none;
-    transition: background-color 0.15s;
+    transition: translate 140ms, box-shadow 140ms;
   }
 
   .button:hover {
-    background: var(--cyan);
-    color: var(--night);
+    color: var(--edge);
+    translate: 0 -3px;
+    box-shadow: 0 7px color-mix(in srgb, var(--accent) 58%, #522750), 0 9px 0 1px var(--edge);
   }
 
-  .intro {
-    display: grid;
-    gap: 0.75rem;
-    margin-bottom: 2.5rem;
+  .button:active {
+    translate: 0 4px;
+    box-shadow: 0 1px var(--edge);
+  }
+
+  .hint, .fact, .about {
+    color: var(--muted);
+  }
+
+  .hint, .fact {
+    max-width: 24rem;
+    margin-top: 0.65rem;
+    font-size: 0.86em;
+  }
+
+  :global(html:not([data-scene='ready'])) .hint {
+    visibility: hidden;
+  }
+
+  .explore, .back {
+    color: var(--muted);
+    text-decoration: none;
+    padding-block: 0.7rem;
+  }
+
+  .explore {
+    position: absolute;
+    bottom: 1rem;
+  }
+
+  .back :global(svg) {
+    rotate: 180deg;
+  }
+
+  #sloparty, #contact {
+    --accent: var(--pink);
+  }
+
+  #dotfiles {
+    --accent: var(--cyan);
+  }
+
+  h2:not(.label), h3 {
+    color: #fff6e6;
+    letter-spacing: -0.012em;
+    line-height: 1.1;
+    text-shadow: 0 0.06em #494567, 0 0.1em #10111e;
+  }
+
+  h2 {
+    font-size: clamp(2.2rem, 4.4vw, 4.5rem);
+  }
+
+  h3 {
+    font-size: clamp(1.85rem, 3.15vw, 3.4rem);
+  }
+
+  :global([lang='pt-BR']) #importers h2 {
+    font-size: min(3.77vw, 3.65rem);
+  }
+
+  .lead {
+    color: #e3e7ff;
+    font-size: 1.12em;
+    line-height: 1.5;
+  }
+
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.65rem;
+    font-size: 0.85em;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .stack li:not(:last-child)::after {
+    content: '·';
+    margin-left: 0.65rem;
+  }
+
+  .line {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    gap: 0.8rem;
+    margin-bottom: 0.7rem;
+  }
+
+  .line .label {
+    font-size: clamp(0.7rem, 1vw, 0.8rem);
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+  }
+
+  .line :global(svg), #projects .label :global(svg) {
+    width: 1.55em;
+    height: 1.55em;
+  }
+
+  .track {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--line);
+    height: 3px;
+  }
+
+  .track span {
+    border-radius: 50%;
+    width: 0.58em;
+    height: 0.58em;
+    background: var(--night);
+    border: 2px solid var(--muted);
+  }
+
+  .track .passed, .track .here {
+    border-color: var(--accent);
+    background: var(--accent);
+  }
+
+  .track .here {
+    box-shadow: 0 0 0 3px var(--night), 0 0 0 5px var(--accent);
   }
 
   .about {
-    margin-top: -0.75rem;
+    margin-top: -0.7rem;
   }
 
-  .role + .role {
+  .role {
     margin-top: 0.5rem;
+    border-left: 2px solid var(--line);
+    padding-left: 1.15rem;
+  }
+
+  h4 {
+    font-size: 1.1em;
+    color: #f4edff;
+    line-height: 1.4;
+  }
+
+  .period {
+    color: var(--accent);
+    font-size: 0.9em;
   }
 
   .role ul {
     display: grid;
     gap: 0.4rem;
     margin-top: 0.6rem;
+    padding-left: 1.1em;
+    list-style: disc;
   }
 
-  .role li {
-    padding-left: 1.1rem;
-    text-indent: -1.1rem;
+  .role li::marker {
+    color: var(--accent);
   }
 
-  .role li::before {
-    content: '';
-    display: inline-block;
-    width: 0.45rem;
-    height: 0.45rem;
-    margin-right: 0.65rem;
-    border-radius: 50%;
-    background: var(--pink);
-    vertical-align: 0.12em;
-  }
-
-  .email {
-    font-size: clamp(1.25rem, 2vw, 1.75rem);
-    font-weight: 700;
-  }
-
-  .links {
+  .fact {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem 1.5rem;
+    align-items: center;
+    gap: 0.9rem;
+  }
+
+  #contact .links {
+    gap: 0.6rem 1.1rem;
   }
 
   .motion {
     position: fixed;
-    right: 1.25rem;
+    right: max(0.4rem, (var(--gutter) - 2.8rem) / 2);
     bottom: 1.25rem;
     z-index: 1;
     display: grid;
     place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.8rem;
+    height: 2.8rem;
+    padding: 0;
     border: 0;
     border-radius: 50%;
     background: var(--ground);
     color: var(--text);
     cursor: pointer;
+  }
+
+  .progress {
+    position: absolute;
+    inset: 0;
+    rotate: -90deg;
+    stroke: var(--yellow);
+    stroke-width: 2.5;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
   }
 
   .motion[hidden],
@@ -374,19 +514,97 @@ const companies = roles.reduce<{ company: string; about: string; roles: Role[] }
     }
   }
 
+  @supports (animation-timeline: view()) {
+    :global([data-playing]) .progress {
+      animation: trace-route linear both;
+      animation-timeline: scroll(root);
+    }
+
+    :global([data-playing]) section:not(.hero):not(:focus-within) > * {
+      animation: reveal cubic-bezier(0.16, 0.8, 0.3, 1) backwards;
+      animation-timeline: view();
+      animation-range: cover 0% cover 17%;
+    }
+
+    :global([data-playing]) section:not(.hero):not(:focus-within) > :is(h2, h3, .line, .label) {
+      animation-range: cover 0% cover 24%;
+    }
+
+    [data-side='right'] {
+      --slide: 1.75rem;
+    }
+  }
+
+  @keyframes trace-route {
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes reveal {
+    from {
+      opacity: 0.25;
+      transform: translate(var(--slide, -1.75rem), 1.5rem);
+    }
+  }
+
+  @media (min-width: 900px) and (aspect-ratio > 1/1) {
+    section {
+      position: relative;
+      isolation: isolate;
+    }
+
+    section::before {
+      content: '';
+      position: absolute;
+      inset: -5rem -15vw -5rem calc(-1 * var(--gutter));
+      z-index: -1;
+      pointer-events: none;
+      background: linear-gradient(90deg, #191b29fb 63%, #191b29f2 72%, transparent);
+      mask-image: linear-gradient(transparent, black 9rem, black calc(100% - 9rem), transparent);
+    }
+
+    .hero::before {
+      mask-image: linear-gradient(black calc(100% - 6rem), transparent);
+    }
+
+    :global([data-scene='ready']) [data-side='right'] {
+      margin-inline: auto max(0px, 3.5rem - var(--gutter));
+    }
+
+    :global([data-scene='ready']) [data-side='right']::before {
+      left: -15vw;
+      right: min(-3.5rem, -1 * var(--gutter));
+      scale: -1 1;
+    }
+  }
+
   @media (max-width: 899px), (max-aspect-ratio: 1/1) {
-    .jump {
+    .jump, .explore {
       display: none;
+    }
+
+    nav .resume {
+      display: inline;
     }
 
     .motion {
       position: absolute;
-      top: 1.2rem;
+      top: clamp(1rem, 3vh, 2rem);
       right: var(--gutter);
       bottom: auto;
     }
 
-    /* The gap at the top of each section shows the scene. The text below it gets a solid ground. */
+    .poster {
+      top: clamp(0px, 11svh - 2rem, 3rem);
+      left: 50%;
+      width: auto;
+      max-width: none;
+      height: 60svh;
+      /* The observatory sits 71% across the desktop picture. */
+      translate: -71% 0;
+      mask-image: linear-gradient(90deg, black 88%, transparent), linear-gradient(transparent, black 13% 63%, transparent 85%);
+      mask-composite: intersect;
+    }
+
     section,
     .hero {
       --gap: 58svh;
@@ -403,15 +621,72 @@ const companies = roles.reduce<{ company: string; about: string; roles: Role[] }
 
     .hero {
       --gap: 47svh;
-      gap: 0.8rem;
+      gap: 0.85rem;
+    }
+
+    #contact {
+      min-height: 100svh;
+      align-content: start;
+      background: linear-gradient(transparent calc(var(--gap) - 7rem), var(--night) calc(var(--gap) - 0.5rem));
     }
 
     section > * {
       max-width: 36rem;
     }
 
-    h1 {
-      font-size: clamp(2.9rem, 14vw, 5rem);
+    h2, :global([lang='pt-BR']) #importers h2 {
+      font-size: clamp(1.9rem, 9.8vw, 3.4rem);
+    }
+
+    h3 {
+      font-size: clamp(1.7rem, 7.2vw, 2.5rem);
+    }
+  }
+
+  @media (max-width: 31rem) {
+    .actions {
+      gap: 1.1rem;
+      font-size: 0.92rem;
+    }
+
+    .button {
+      padding: 0.68rem 1rem;
+      gap: 0.4rem;
+    }
+
+    .hint {
+      margin-top: 0;
+    }
+  }
+
+  @media (min-width: 900px) and (max-width: 1439px) and (aspect-ratio > 1/1) {
+    .actions {
+      gap: 1rem;
+      font-size: 0.9rem;
+    }
+
+    .button {
+      padding: 0.66rem 0.9rem;
+    }
+  }
+
+  @media (min-width: 900px) and (max-width: 1250px) and (aspect-ratio > 1/1) {
+    nav {
+      gap: 1.25vw;
+    }
+
+    nav img {
+      display: none;
+    }
+
+    .hero .mail :global(svg) {
+      display: none;
+    }
+  }
+
+  @media (max-width: 360px) {
+    nav img {
+      display: none;
     }
   }
 </style>

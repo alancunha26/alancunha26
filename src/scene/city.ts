@@ -224,6 +224,12 @@ const buildPage = () => {
   return kit.build();
 };
 
+const buildPetal = () => {
+  const kit = new Kit();
+  kit.disc(0.065, '#ffbfdc', { size: [1, 1, 0.58], glow: 1 }, { sides: 8, bend: 0.016 });
+  return kit.build();
+};
+
 const buildMoon = () => {
   const kit = new Kit();
   const roll = dice(4);
@@ -258,6 +264,7 @@ export const buildCity = () => ({
   balloons: buildBalloons(),
   satellite: buildSatellite(),
   page: buildPage(),
+  petal: buildPetal(),
   moon: buildMoon(),
   saturn: buildSaturn(),
   cloudA: buildCloud(3),

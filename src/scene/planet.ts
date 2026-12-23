@@ -11,7 +11,6 @@ interface Resident extends CatOptions {
   at: Spot;
   turn: number;
   size: number;
-  
 }
 
 const residents: Resident[] = [
@@ -73,7 +72,7 @@ const ease = (value: number) => {
 
 export class Planet extends Group {
   readonly cats: Cat[] = [];
-  private readonly residentOf = new Map<Cat, Resident>();
+  private readonly residentOf = new Map<Cat, { site: Vector3; other: Vector3; size: number }>();
   private readonly material = createInkMaterial();
   private readonly tram: Mesh;
   private readonly die: Mesh;
@@ -82,6 +81,7 @@ export class Planet extends Group {
   private readonly satellite: Mesh;
   private readonly clouds: Mesh[];
   private readonly pages: Mesh[];
+  private readonly petals: Mesh[];
   private readonly lampSpots = lamps.map(({ site, at }) => new Vector3(...at).applyMatrix4(standing(site)));
   private tramLongitude = 24;
 
@@ -96,7 +96,9 @@ export class Planet extends Group {
     this.clouds = clouds.map(({ shape }) => solid(shape));
     const page = toGeometry(city.page);
     this.pages = Array.from({ length: PAGES }, () => new Mesh(page, this.material));
-    const movers = [this.tram, this.die, this.disco, this.balloons, this.satellite, ...this.clouds, ...this.pages];
+    const petal = toGeometry(city.petal);
+    this.petals = Array.from({ length: 16 }, () => new Mesh(petal, this.material));
+    const movers = [this.tram, this.die, this.disco, this.balloons, this.satellite, ...this.clouds, ...this.pages, ...this.petals];
     for (const mesh of movers) mesh.matrixAutoUpdate = false;
     this.add(solid('ground'), ...movers);
     lamps.forEach(({ tone }, i) => light.uLampColors.value[i]!.copy(ink(tone)));
@@ -108,15 +110,9 @@ export class Planet extends Group {
       cat.scale.setScalar(size);
       this.add(cat);
       this.cats.push(cat);
-      this.residentOf.set(cat, resident);
+      const other = residents.find((r) => r !== resident && r.coat === resident.coat)!;
+      this.residentOf.set(cat, { site: direction(site), other: direction(other.site), size });
     }
-  }
-
-  /** Each cat has a place at home and one at the picnic, and is only ever at the one closer to the camera. */
-  private isNearest(cat: Cat, center: Vector3) {
-    const { coat, site } = this.residentOf.get(cat)!;
-    const away = direction(site).angleTo(center);
-    return residents.every((other) => other.coat !== coat || direction(other.site).angleTo(center) >= away);
   }
 
   private place(mesh: Mesh, site: Site, at: Spot, turn: Spot = [0, 0, 0], size = 1) {
@@ -132,8 +128,8 @@ export class Planet extends Group {
 
   update(time: number, step: number, { camera, focus, closeness, follow, pointer }: Glance) {
     const drift = this.tramLongitude + step * 5;
-    const gap = ((((focus.lon - 2 - drift) % 360) + 540) % 360) - 180;
-    this.tramLongitude = drift + gap * follow * (1 - Math.exp(-step * 5));
+    const gap = ((((focus.lon - 1 - drift) % 360) + 540) % 360) - 180;
+    this.tramLongitude = drift + gap * (1 - (1 - follow) ** (step * 12));
     this.place(this.tram, { lat: 0, lon: this.tramLongitude }, [0, TRACK_LIFT + 0.03 + Math.abs(Math.sin(time * 9)) * 0.008, 0]);
 
     this.place(this.die, sites.importers, [0.55, FLOOR + 2.7 + Math.sin(time * 1.1) * 0.1, -0.9], [time * 0.5, time * 0.7, 0]);
@@ -152,13 +148,28 @@ export class Planet extends Group {
     });
 
     const center = direction(focus);
+    const atPicnic = ease((direction(sites.picnic).dot(center) - 0.45) * 4);
+    this.petals.forEach((petal, i) => {
+      if (!atPicnic) {
+        petal.visible = false;
+        return;
+      }
+      const t = (time * (0.15 + (i % 3) * 0.02) + i * 0.618) % 1;
+      const phase = time * 2 + i * 5;
+      const branch = i % 2 ? -1.75 : 2.05;
+      const x = branch * (1 - 0.48 * t) + Math.cos(i * 4) * 0.75 + 0.28 * Math.sin(phase);
+      const y = FLOOR + (1 - t) * (i % 2 ? 3.1 : 2.3);
+      const z = -1 + (1.8 + Math.sin(i * 3)) * t + 0.18 * Math.cos(phase);
+      const size = atPicnic * ease(Math.min(t, 1 - t) * 7);
+      this.place(petal, sites.picnic, [x, y, z], [phase, i + t * 3, Math.sin(phase)], size);
+    });
     this.clouds.forEach((mesh, i) => {
       const { lat, lon, height, speed, size } = clouds[i]!;
       const site = { lat, lon: lon + time * speed };
       const inTheWay = closeness * (1 - ease((direction(site).angleTo(center) - 0.75) / 0.35));
       this.place(mesh, site, [0, height, 0], [0, 0, 0], size * (1 - inTheWay));
     });
-    this.satellite.visible = closeness < 0.5;
+    this.satellite.visible = closeness < 0.99;
     this.satellite.matrix
       .makeRotationZ(0.5)
       .multiply(new Matrix4().makeRotationY(time * 0.16))
@@ -169,8 +180,11 @@ export class Planet extends Group {
 
     const seen = new Vector3();
     for (const cat of this.cats) {
-      cat.visible = this.isNearest(cat, center);
+      const { site, other, size } = this.residentOf.get(cat)!;
+      const presence = ease((site.dot(center) - other.dot(center)) * 5);
+      cat.visible = presence > 0.01;
       if (!cat.visible) continue;
+      cat.scale.setScalar(size * presence);
       cat.head.getWorldPosition(seen).project(camera);
       if (pointer) cat.gaze.set(clampOne((pointer.x - seen.x) * 1.4), clampOne((pointer.y - seen.y) * 1.4));
       else cat.gaze.set(Math.sin(time * 0.37) * 0.5, Math.sin(time * 0.23) * 0.25);
