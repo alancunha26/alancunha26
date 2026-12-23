@@ -53,6 +53,13 @@ const checkMotion = async (browser) => {
   assert.equal(await changed(picnic), true, 'Play did not restart the scene');
   await button.click();
   assert.equal(await changed(picnic), false, 'Pause did not stop the scene');
+
+  await page.setViewportSize(phone);
+  const copy = page.locator('#sloparty .lead');
+  await copy.evaluate((text) => text.scrollIntoView({ block: 'center' }));
+  const visible = await copy.screenshot();
+  await page.locator('canvas').evaluate((canvas) => canvas.style.visibility = 'hidden');
+  assert.ok(visible.equals(await copy.screenshot()), 'The planet covers the project text on a phone');
   await page.close();
 };
 
@@ -63,7 +70,7 @@ const checkPoster = async (browser, javaScriptEnabled) => {
   await page.goto(origin + paths.home['pt-BR']);
   if (javaScriptEnabled) await page.waitForSelector('canvas', { state: 'detached', timeout: 10000 });
   await page.evaluate(() => document.fonts.ready);
-  const poster = page.getByRole('img').first();
+  const poster = page.getByRole('main').getByRole('img').first();
   assert.ok(await poster.evaluate((img) => img.naturalWidth > 0 && getComputedStyle(img).position === 'fixed'));
   for (const viewport of [phone, { width: phone.height, height: phone.width }]) {
     await page.setViewportSize(viewport);

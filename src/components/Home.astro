@@ -19,9 +19,6 @@ const ui = getUi(locale);
 ---
 
 <Page locale={locale} page="home" {...getMeta('home', locale)}>
-  <img class="scene poster" src="/planet.webp" alt={ui.sceneDescription} width="1600" height="1000" fetchpriority="low" />
-  <canvas id="scene" class="scene" aria-hidden="true"></canvas>
-
   <header id="top">
     <nav>
       <img src="/icon.png" alt="" width="44" height="44" />
@@ -34,6 +31,9 @@ const ui = getUi(locale);
   </header>
 
   <main>
+    <img class="scene poster" src="/planet.webp" alt={ui.sceneDescription} width="1600" height="1000" fetchpriority="low" />
+    <canvas id="scene" class="scene" aria-hidden="true"></canvas>
+
     <section class="hero" data-shot="home">
       <p class="label"><Icon name="pin" /> {person.location}</p>
       <Name name={person.name} />
@@ -197,6 +197,7 @@ const ui = getUi(locale);
 
   section {
     --accent: var(--yellow);
+    position: relative;
     display: grid;
     align-content: center;
     justify-items: start;
@@ -207,7 +208,6 @@ const ui = getUi(locale);
   }
 
   .hero {
-    position: relative;
     min-height: 100svh;
     padding-block: 5.1rem 4.6rem;
     gap: clamp(0.8rem, 2.05vh, 1.4rem);
@@ -548,7 +548,6 @@ const ui = getUi(locale);
 
   @media (min-width: 900px) and (aspect-ratio > 1/1) {
     section {
-      position: relative;
       isolation: isolate;
     }
 
