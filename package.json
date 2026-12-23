@@ -1,0 +1,25 @@
+{
+  "name": "alancunha.com",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro check && astro build",
+    "preview": "astro preview"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "packageManager": "pnpm@12.14.0",
+  "dependencies": {
+    "@astrojs/sitemap": "3.7.8",
+    "@fontsource-variable/m-plus-2": "^5.3.2",
+    "@fontsource/dela-gothic-one": "5.3.1",
+    "astro": "7.5.2"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.12",
+    "playwright-core": "^1.66.1",
+    "typescript": "5.9.3"
+  }
+}

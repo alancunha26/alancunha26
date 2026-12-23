@@ -1,0 +1,79 @@
+@import '@fontsource/dela-gothic-one/latin-400.css';
+@import '@fontsource-variable/m-plus-2/wght.css';
+
+/* Tokyo Night Moon, as in the kitty and Neovim configs in Dotfiles. */
+:root {
+  color-scheme: dark;
+  --night: #191b29;
+  --ground: #1e2030;
+  --raised: #222436;
+  --line: #3b4261;
+  --muted: #a9b1d6;
+  --text: #c8d3f5;
+  --blue: #82aaff;
+  --cyan: #86e1fc;
+  --violet: #c099ff;
+  --pink: #fca7ea;
+  --orange: #ff966c;
+  --yellow: #ffc777;
+
+  --display: 'Dela Gothic One', sans-serif;
+  --body: 'M PLUS 2 Variable', system-ui, sans-serif;
+  --gutter: clamp(1.25rem, 5vw, 5rem);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--night);
+  color: var(--text);
+  font-family: var(--body);
+  font-size: clamp(1rem, 0.95rem + 0.25vw, 1.1875rem);
+  line-height: 1.6;
+  -webkit-text-size-adjust: 100%;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--display);
+  font-weight: 400;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: var(--cyan);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.25em;
+}
+
+a:hover {
+  color: var(--yellow);
+}
+
+:focus-visible {
+  outline: 2px solid var(--yellow);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
