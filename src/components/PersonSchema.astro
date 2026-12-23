@@ -1,0 +1,26 @@
+---
+import { education, person, roles, skills } from '../data/profile';
+
+const [region, country] = person.location.split(', ');
+
+const schema = {
+  '@context': 'https://schema.org',
+  '@type': 'ProfilePage',
+  mainEntity: {
+    '@type': 'Person',
+    name: person.name,
+    jobTitle: person.title,
+    url: person.site,
+    email: person.email,
+    address: { '@type': 'PostalAddress', addressRegion: region, addressCountry: country },
+    sameAs: [person.github, person.linkedin],
+    knowsAbout: Object.values(skills).flat(),
+    alumniOf: { '@type': 'EducationalOrganization', name: education.school },
+    worksFor: roles
+      .filter((role) => role.end === 'present')
+      .map((role) => ({ '@type': 'Organization', name: role.company })),
+  },
+};
+---
+
+<script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />
