@@ -1,4 +1,5 @@
 ---
+import Felis from '../components/Felis.astro';
 import { getProfile } from '../data/profile';
 import { paths } from '../i18n/routes';
 import { getUi } from '../i18n/ui';
@@ -12,42 +13,62 @@ const { name } = getProfile('en').person;
 
 <Page locale="en" title={`${en.notFound} | ${name}`} description={en.notFoundText}>
   <main>
-    <section>
-      <h1>{en.notFound}</h1>
-      <p>{en.notFoundText}</p>
-      <p><a href={paths.home.en}>{en.goHome}</a></p>
-    </section>
-    <section lang="pt-BR">
-      <h2>{pt.notFound}</h2>
-      <p>{pt.notFoundText}</p>
-      <p><a href={paths.home['pt-BR']}>{pt.goHome}</a></p>
-    </section>
+    <div class="text">
+      <section>
+        <h1>{en.notFound}</h1>
+        <p>{en.notFoundText}</p>
+        <p class="felis">{en.felis}</p>
+        <p><a href={paths.home.en}>{en.goHome}</a></p>
+      </section>
+      <section lang="pt-BR">
+        <h2>{pt.notFound}</h2>
+        <p>{pt.notFoundText}</p>
+        <p class="felis">{pt.felis}</p>
+        <p><a href={paths.home['pt-BR']}>{pt.goHome}</a></p>
+      </section>
+    </div>
+    <Felis />
   </main>
 </Page>
 
 <style>
   main {
     display: grid;
-    align-content: center;
-    gap: 4rem;
+    align-items: center;
+    gap: 3rem;
     min-height: 100svh;
     padding: var(--gutter);
   }
 
+  .text {
+    display: grid;
+    gap: 2.75rem;
+  }
+
   section {
     display: grid;
-    gap: 1.25rem;
+    gap: 1rem;
   }
 
   h1 {
-    font-size: clamp(2.25rem, 1.2rem + 5vw, 5rem);
+    font-size: clamp(2.25rem, 1.2rem + 3.4vw, 4rem);
   }
 
   h2 {
-    font-size: clamp(1.75rem, 1.2rem + 2.5vw, 3rem);
+    font-size: clamp(1.75rem, 1.2rem + 2vw, 2.75rem);
   }
 
   p {
     max-width: 34rem;
+  }
+
+  .felis {
+    color: var(--muted);
+  }
+
+  @media (min-width: 900px) {
+    main {
+      grid-template-columns: 5fr 6fr;
+    }
   }
 </style>

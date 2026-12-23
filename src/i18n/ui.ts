@@ -20,8 +20,13 @@ const dictionary = {
     en: 'A cat pushed this page off the desk, and there is no gravity to bring it back.',
     'pt-BR': 'Um gato derrubou esta página da mesa, e aqui não há gravidade para trazê-la de volta.',
   },
+  felis: {
+    en: 'Another lost cat: Felis, a constellation from 1799 that astronomers later dropped. The stars here are real. The lines are a guess.',
+    'pt-BR':
+      'Outro gato perdido: Felis, uma constelação de 1799 que os astrônomos depois abandonaram. As estrelas aqui são reais. As linhas são um chute.',
+  },
   readResume: { en: 'Read my resume', 'pt-BR': 'Ver meu currículo' },
-  emailMe: { en: 'Email me', 'pt-BR': 'Me mande um e-mail' },
+  emailMe: { en: 'Email me', 'pt-BR': 'Me manda um e-mail' },
   planetHint: {
     en: 'Drag the planet to spin it. The four cats are mine, and they like to be petted.',
     'pt-BR': 'Arraste o planeta para girar. Os quatro gatos são meus e gostam de carinho.',
@@ -42,7 +47,6 @@ const dictionary = {
       'O pelo dos siameses só produz pigmento escuro onde a pele é mais fria. Por isso as orelhas, as patas e o rabo são escuros.',
   },
   pause: { en: 'Pause animation', 'pt-BR': 'Pausar animação' },
-  play: { en: 'Play animation', 'pt-BR': 'Retomar animação' },
   goHome: { en: 'Go to the home page', 'pt-BR': 'Ir para a página inicial' },
 } satisfies Record<string, Localized>;
 
