@@ -1,9 +1,9 @@
 // Builds the site and prints the resume page of each language to its PDF in public.
-import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { build, preview } from 'astro';
 import { chromium } from 'playwright-core';
 import { locales, paths, resumePdf } from '../src/i18n/routes.ts';
+import { executablePath } from './chromium.mjs';
 
 const TIMEOUT_MS = 55_000;
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -13,14 +13,6 @@ setTimeout(() => {
   console.error(`The PDFs were not ready after ${TIMEOUT_MS / 1000} seconds.`);
   process.exit(1);
 }, TIMEOUT_MS).unref();
-
-const executablePath = [process.env.CHROMIUM, '/usr/sbin/chromium', '/usr/bin/chromium'].find(
-  (path) => path && existsSync(path),
-);
-if (!executablePath) {
-  console.error('Chromium was not found. Set CHROMIUM to the path of a Chromium binary.');
-  process.exit(1);
-}
 
 await build({ root, logLevel: 'warn' });
 const server = await preview({ root, logLevel: 'warn', server: { host: '127.0.0.1', port: 0 } });

@@ -1,7 +1,7 @@
 ---
 import '../styles/base.css';
 import PersonSchema from '../components/PersonSchema.astro';
-import { absolute, alternates, otherLocale, paths, type Locale, type PageId } from '../i18n/routes';
+import { absolute, alternates, otherLocale, paths, previewImage, type Locale, type PageId } from '../i18n/routes';
 
 interface Props {
   locale: Locale;
@@ -9,11 +9,9 @@ interface Props {
   description: string;
   /** The page id when the page exists in every language. It adds the hreflang links and the JSON-LD. */
   page?: PageId;
-  /** The path or URL of the link preview image. */
-  image?: string;
 }
 
-const { locale, title, description, page, image = '/og.png' } = Astro.props;
+const { locale, title, description, page } = Astro.props;
 // `build.format: 'file'` puts `.html` in the pathname, but the public address has none.
 const canonical = absolute(page ? paths[page][locale] : Astro.url.pathname.replace(/\.html$/, ''));
 const ogLocale = (value: Locale) => (value === 'en' ? 'en_US' : 'pt_BR');
@@ -32,9 +30,11 @@ const ogLocale = (value: Locale) => (value === 'en' ? 'en_US' : 'pt_BR');
     <meta property="og:url" content={canonical} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:image" content={absolute(image)} />
+    <meta property="og:image" content={absolute(previewImage[locale])} />
     <meta property="og:locale" content={ogLocale(locale)} />
     {page && <meta property="og:locale:alternate" content={ogLocale(otherLocale(locale))} />}
+    <link rel="icon" type="image/png" sizes="96x96" href="/icon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#191b29" />
     {page && <PersonSchema locale={locale} page={page} />}
     <slot name="head" />

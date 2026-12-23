@@ -19,6 +19,9 @@ export type PageId = keyof typeof paths;
 
 export const resumePdf: Localized = { en: '/alan-cunha-resume.pdf', 'pt-BR': '/alan-cunha-curriculo.pdf' };
 
+/** The picture that chat apps and social sites show next to a link. */
+export const previewImage: Localized = { en: '/og.png', 'pt-BR': '/og-pt-br.png' };
+
 export const absolute = (path: string) => new URL(path, site).href;
 
 /** The hreflang links of a page: one for each language, then x-default. */

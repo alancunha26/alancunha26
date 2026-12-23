@@ -1,0 +1,89 @@
+// Renders the pictures that ship as files, all from the live scene. Needs a graphics card, ffmpeg and Chromium.
+// Run: node scripts/render-pictures.mjs [previews] [stills] [postcards] [banner]
+import { execFile } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+import { dev } from 'astro';
+import { chromium } from 'playwright-core';
+import { locales, paths, previewImage } from '../src/i18n/routes.ts';
+import { executablePath } from './chromium.mjs';
+
+const BANNER = { width: 1280, height: 480, frames: 80, rate: 12 };
+const root = fileURLToPath(new URL('..', import.meta.url));
+const decode = (dataUrl) => Buffer.from(dataUrl.split(',')[1], 'base64');
+
+const server = await dev({ root, logLevel: 'error', server: { port: 0 } });
+const origin = `http://localhost:${server.address.port}`;
+const browser = await chromium.launch({
+  executablePath,
+  args: ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'],
+});
+
+const openScenes = async () => {
+  const page = await browser.newPage();
+  await page.goto(`${origin}/404`);
+  return page.evaluateHandle(() => import('/scripts/pictures/scenes.ts'));
+};
+
+const tasks = {
+  /** The home page without its controls, for link previews. */
+  previews: () =>
+    Promise.all(
+      locales.map(async (locale) => {
+        const page = await browser.newPage({ viewport: { width: 1200, height: 630 } });
+        await page.goto(origin + paths.home[locale]);
+        await page.addStyleTag({ content: 'header, .motion, .actions, .hint, astro-dev-toolbar { display: none !important }' });
+        await page.waitForSelector('html[data-scene="ready"]', { state: 'attached' });
+        await page.waitForTimeout(3000);
+        await page.screenshot({ path: join(root, 'public', previewImage[locale]) });
+      }),
+    ),
+
+  /** The icons, and the poster for browsers without WebGL. */
+  stills: async () => {
+    const scenes = await openScenes();
+    writeFileSync(join(root, 'public/planet.webp'), decode(await scenes.evaluate((module) => module.poster())));
+    writeFileSync(join(root, 'public/icon.png'), decode(await scenes.evaluate((module) => module.icon(96))));
+    writeFileSync(join(root, 'public/apple-touch-icon.png'), decode(await scenes.evaluate((module) => module.icon(180))));
+  },
+
+  /** The four links in README.md. */
+  postcards: () =>
+    Promise.all(
+      Object.entries({ sloparty: 'Sloparty', dotfiles: 'Dotfiles', importers: 'Rulebook importers', 'stop-1': 'Resume' }).map(
+        async ([shot, caption]) => {
+          const scenes = await openScenes();
+          const card = await scenes.evaluate((module, [name, text]) => module.postcard(name, text), [shot, caption]);
+          writeFileSync(join(root, `readme/${caption.split(' ')[0].toLowerCase()}.webp`), decode(card));
+        },
+      ),
+    ),
+
+  /** The animation at the top of README.md. */
+  banner: async () => {
+    const scenes = await openScenes();
+    const draw = await scenes.evaluateHandle((module, { width, height }) => module.openBanner(width, height), BANNER);
+    const frames = mkdtempSync(join(tmpdir(), 'banner-'));
+    for (let i = 0; i < BANNER.frames; i++) {
+      const picture = await draw.evaluate((frame, progress) => frame(progress), i / BANNER.frames);
+      writeFileSync(join(frames, `${String(i).padStart(3, '0')}.png`), decode(picture));
+    }
+    await promisify(execFile)('ffmpeg', [
+      ...['-y', '-loglevel', 'error', '-framerate', String(BANNER.rate), '-i', join(frames, '%03d.png')],
+      ...['-c:v', 'libwebp_anim', '-loop', '0', '-quality', '74', '-compression_level', '4', join(root, 'readme/banner.webp')],
+    ]);
+    rmSync(frames, { recursive: true });
+  },
+};
+
+const chosen = process.argv.length > 2 ? process.argv.slice(2) : Object.keys(tasks);
+try {
+  await Promise.all(chosen.map((name) => tasks[name]()));
+} finally {
+  await browser.close();
+  await server.stop();
+}
+process.exit(0);
