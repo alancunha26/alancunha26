@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "check": "node scripts/check-site.mjs",
+    "pdf": "node scripts/resume-pdf.mjs",
+    "deploy": "pnpm build && wrangler deploy"
   },
   "engines": {
     "node": ">=24"
@@ -20,6 +23,7 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "playwright-core": "^1.66.1",
-    "typescript": "5.9.3"
+    "typescript": "5.9.3",
+    "wrangler": "^4.176.2"
   }
 }
