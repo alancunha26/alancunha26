@@ -61,7 +61,6 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
   let time = 4,
     last = 0,
     frame = 0,
-    slow = 0,
     titleBottom = 0;
   let from: Destination,
     progress = 1,
@@ -180,12 +179,8 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
       progress = Math.min(1, progress + step / duration);
       if (progress === 1) delete root.dataset.travel;
     }
+    stage.trackFrame(gap);
     draw(step);
-    slow = gap > 0.029 && gap < 0.45 ? slow + 1 : Math.max(0, slow - 0.5);
-    if (slow > 22) {
-      stage.simplify(devicePixelRatio);
-      slow = 0;
-    }
     frame = requestAnimationFrame(tick);
   }
   function start() {
@@ -198,7 +193,8 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
         revealAt = time;
       }
       delete root.dataset.travel;
-      draw(1);
+      // A paused scene only needs one frame. Always draw it at full quality.
+      resize();
       return;
     }
     last = performance.now();
@@ -221,7 +217,7 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     stage.clear(clearingFor(w, h));
-    stage.resize(w, h, devicePixelRatio);
+    stage.resize(w, h, devicePixelRatio, { smooth: Math.min(w, h) <= 600, paused: !playing });
     measure();
     draw(1);
   }
@@ -230,7 +226,7 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
     route.display();
     window.scrollTo(0, 0);
     toggle.hidden = false;
-    resize();
+    if (playing) resize();
     setPlaying(playing);
   }
   function hide() {

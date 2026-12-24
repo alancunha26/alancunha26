@@ -6,7 +6,52 @@ import { paths } from '../src/i18n/routes.ts';
 import { Quaternion, Vector3 } from 'three';
 import { faces, Roll, rollDuration } from '../src/scene/d20.ts';
 import { FlightPath } from '../src/scene/flight-path.ts';
+import { Resolution } from '../src/scene/resolution.ts';
 import { executablePath } from './chromium.mjs';
+
+function checkResolution() {
+  const screen = new Resolution();
+  screen.resize(414, 706, 2);
+  const run = (fps, seconds) => {
+    const changes = [];
+    for (let i = 0; i < fps * seconds; i++) {
+      const before = screen.density;
+      screen.sample(1 / fps);
+      if (screen.density !== before) changes.push(screen.density);
+    }
+    return changes;
+  };
+  assert.equal(screen.density, 2);
+  assert.deepEqual(run(30, 10), [], 'A phone capped at 30 FPS lost detail');
+  assert.deepEqual(run(15, 10), [1.75, 1.5], 'Slow frames should stop reducing resolution at 1.5x');
+  screen.resize(414, 650, 2);
+  assert.equal(screen.density, 1.5, 'A toolbar resize reset the resolution');
+  assert.deepEqual(run(26, 5), [], 'An intermediate frame rate should hold the current resolution');
+  assert.deepEqual(run(30, 10), [1.75, 2], 'A 30 FPS phone never recovered');
+  assert.deepEqual(run(3, 5), [1.75, 1.5], 'Very slow frames were ignored');
+  assert.deepEqual(run(60, 3), [1.75, 2], 'A fast device never recovered');
+  run(15, 4);
+  assert.deepEqual(run(30, 9), [1.75, 2], 'A second slowdown prevented recovery at 30 FPS');
+
+  // A GPU that can draw 22 full-resolution frames per second on a 60 Hz display.
+  const phone = new Resolution();
+  phone.resize(414, 706, 2);
+  const changes = [];
+  for (let t = 0; t < 60;) {
+    const before = phone.density;
+    const gap = Math.ceil(60 * (before / 2) ** 2 / 22) / 60;
+    phone.sample(gap);
+    if (phone.density !== before) changes.push(phone.density);
+    t += gap;
+  }
+  assert.deepEqual(changes, [1.75, 1.5, 1.75, 1.5], 'Resolution kept switching after a failed increase');
+  for (let i = 0; i < 30 * 15; i++) phone.sample(1 / 30);
+  assert.equal(phone.density, 2, 'A failed increase permanently blocked recovery');
+
+  const large = new Resolution();
+  large.resize(3840, 2160, 2);
+  assert.ok(Math.floor(3840 * large.density) * Math.floor(2160 * large.density) <= 3_600_000);
+}
 
 function checkReversal() {
   const path = new FlightPath();
@@ -43,6 +88,7 @@ function checkDie() {
   }
 }
 
+checkResolution();
 checkReversal();
 checkDie();
 const root = fileURLToPath(new URL('..', import.meta.url));

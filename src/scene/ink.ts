@@ -22,6 +22,7 @@ import {
   type PerspectiveCamera,
   type WebGLRenderer,
 } from 'three';
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js';
 import { ink } from './palette';
 
 export const LAMP_COUNT = 10;
@@ -184,6 +185,14 @@ export class Shadow {
 /** Draws the scene, then traces an ink line wherever depth, direction or part changes. */
 export class Outline {
   private readonly target = new WebGLRenderTarget(1, 1, { count: 2, samples: 4 });
+  private composite: WebGLRenderTarget | null = null;
+  private readonly fxaa = new ShaderMaterial({
+    ...FXAAShader,
+    uniforms: { tDiffuse: { value: null }, resolution: { value: new Vector2() } },
+    depthTest: false,
+    depthWrite: false,
+    blending: NoBlending,
+  });
   private readonly screen = new Scene();
   private readonly flat = new OrthographicCamera(-1, 1, 1, -1, 0, 1);
   private readonly material: ShaderMaterial;
@@ -266,9 +275,19 @@ export class Outline {
     this.screen.add(new Mesh(new PlaneGeometry(2, 2), this.material));
   }
 
-  resize(width: number, height: number) {
+  resize(width: number, height: number, smooth = false) {
     this.target.setSize(width, height);
     this.material.uniforms.uTexel!.value.set(1 / width, 1 / height);
+    // MSAA covers geometry, but the ink is drawn later. Smooth the finished lines on small screens.
+    if (smooth) {
+      this.composite ??= new WebGLRenderTarget(width, height, { depthBuffer: false });
+      this.composite.setSize(width, height);
+      this.fxaa.uniforms.resolution!.value.set(1 / width, 1 / height);
+    } else if (this.composite) {
+      this.composite.dispose();
+      this.composite = null;
+    }
+    this.fxaa.uniforms.tDiffuse!.value = this.composite?.texture ?? null;
   }
 
   /** Fades the scene out between two points across the screen, to leave room for text. Dim stars stay. */
@@ -285,7 +304,13 @@ export class Outline {
     renderer.setRenderTarget(this.target);
     renderer.clear();
     renderer.render(scene, camera);
-    renderer.setRenderTarget(null);
+    renderer.setRenderTarget(this.composite);
     renderer.render(this.screen, this.flat);
+    if (this.composite) {
+      renderer.setRenderTarget(null);
+      this.screen.overrideMaterial = this.fxaa;
+      renderer.render(this.screen, this.flat);
+      this.screen.overrideMaterial = null;
+    }
   }
 }

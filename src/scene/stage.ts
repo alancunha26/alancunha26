@@ -12,6 +12,7 @@ import { Planet, toGeometry } from './planet';
 import { Orbit } from './flight';
 import type { Flight } from './flight-path';
 import { Sky } from './sky';
+import { Resolution } from './resolution';
 
 /** One camera position. The planet turns so that `site` faces the viewer. */
 export interface Shot extends Site {
@@ -45,9 +46,6 @@ export interface Clearing {
 }
 
 const FIELD = 24;
-const MAX_PIXELS = 3_600_000;
-/** Ordinary screens get extra pixels too, because thin ink lines break up without them. */
-const SHARP = 1.5;
 
 type Scenery = { city: City; worlds: Solid[] };
 const loadCity = (specs: World[]) =>
@@ -75,8 +73,9 @@ export class Stage {
   private readonly outline = new Outline(color.ink);
   private readonly focus = new Vector3();
   private clearing: Clearing = { left: 0, top: 0, width: 1, height: 1, veil: [-2, -1] };
-  private size = { width: 1, height: 1, density: 1 };
-  private quality = 1;
+  private readonly resolution = new Resolution();
+  private readonly size = { width: 1, height: 1, density: 1 };
+  private smooth = false;
 
   private constructor(
     private readonly renderer: WebGLRenderer,
@@ -108,25 +107,30 @@ export class Stage {
     this.renderer.forceContextLoss();
   }
 
-  resize(width: number, height: number, ratio: number) {
-    const density = Math.min(Math.max(ratio, SHARP), 2, Math.sqrt(MAX_PIXELS / (width * height))) * this.quality;
-    this.size = { width, height, density };
-    this.renderer.setPixelRatio(density);
-    this.renderer.setSize(width, height, false);
-    this.outline.resize(Math.round(width * density), Math.round(height * density));
+  resize(width: number, height: number, ratio: number, { smooth = false, paused = false } = {}) {
+    this.size.width = width;
+    this.size.height = height;
+    this.resolution.resize(width, height, ratio);
+    this.smooth = smooth;
+    this.resizeBuffers(paused ? this.resolution.maximum : this.resolution.density);
+  }
+
+  trackFrame(seconds: number) {
+    this.resolution.sample(seconds);
+    if (this.size.density !== this.resolution.density) this.resizeBuffers(this.resolution.density);
+  }
+
+  private resizeBuffers(density: number) {
+    const { width, height } = this.size;
+    this.size.density = density;
+    this.renderer.setDrawingBufferSize(width, height, density);
+    const canvas = this.renderer.domElement;
+    this.outline.resize(canvas.width, canvas.height, this.smooth);
   }
 
   clear(clearing: Clearing) {
     this.clearing = clearing;
     this.outline.veil = clearing.veil;
-  }
-
-  /** Draws fewer pixels when the device cannot keep up. Returns false at the lowest quality. */
-  simplify(ratio: number) {
-    if (this.quality < 0.5) return false;
-    this.quality *= 0.8;
-    this.resize(this.size.width, this.size.height, ratio);
-    return true;
   }
 
   private aim({ lat, lon, tilt, bank, opening = 0, drop = 0, side = 0, frame, lift, closeness }: Shot) {
