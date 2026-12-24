@@ -1,12 +1,14 @@
-// Art for the GitHub profile, rendered offline from the same models as the site.
 import { Mesh, MeshBasicMaterial, OrthographicCamera, Scene, Vector3, WebGLRenderer } from 'three';
 import { getProfile } from '../../src/data/profile';
 import { Cat, unpackCats } from '../../src/scene/cats';
 import catsFile from '../../src/scene/cats.bin?url';
 import { Outline, Shadow } from '../../src/scene/ink';
+import { dice } from '../../src/scene/dice';
 import { shotFor } from '../../src/scene/journey';
 import { color } from '../../src/scene/palette';
 import { openPicture, setStage } from './scenes';
+import stargazers from './stargazers.webp?url';
+import wave from './wave.webp?url';
 
 const cream = '#fff4d7';
 const ink = '#15112f';
@@ -38,96 +40,127 @@ function lettering(paint: CanvasRenderingContext2D, text: string, size: number, 
   paint.fillText(text, x, y);
 }
 
-function sunset(paint: CanvasRenderingContext2D, x: number, y: number) {
-  const dusk = paint.createRadialGradient(x, y, 80, x, y, 900);
-  dusk.addColorStop(0, '#ffac74');
-  dusk.addColorStop(0.42, '#fb8393');
-  dusk.addColorStop(0.67, '#744283');
-  dusk.addColorStop(0.87, '#302357');
-  dusk.addColorStop(1, '#161431');
-  return dusk;
+async function loadImage(url: string) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  return image;
 }
 
-/** On narrow screens, put the title above the observatory. */
+function sky(paint: CanvasRenderingContext2D, progress: number) {
+  const dusk = paint.createRadialGradient(1070, 665, 50, 1070, 665, 810);
+  dusk.addColorStop(0, '#ffb76a');
+  dusk.addColorStop(0.27, '#ff7883');
+  dusk.addColorStop(0.46, '#b63b8e');
+  dusk.addColorStop(0.72, '#421777');
+  dusk.addColorStop(1, '#130d39');
+  paint.fillStyle = dusk;
+  paint.fillRect(0, -240, 1600, 840);
+  const random = dice(26);
+  for (let i = 0; i < 460; i++) {
+    const x = random.between(0, 1600);
+    const y = random.between(-240, 530);
+    paint.globalAlpha = random.between(0.16, 0.8);
+    paint.fillStyle = random.pick([cream, color.cyan, color.blossom]);
+    paint.beginPath();
+    paint.arc(x, y, random.between(0.5, 2), 0, 2 * Math.PI);
+    paint.fill();
+  }
+  paint.globalAlpha = 1;
+  const stars = [
+    [62, 94], [679, 236], [806, 35], [1232, 98],
+    [1560, 193], [1384, 265], [602, -146], [1524, -57],
+  ] as const;
+  stars.forEach(([x, y], i) => star(paint, x, y, 11 + Math.sin(4 * Math.PI * progress + i * 2) * 5, i % 2 ? color.yellow : cream));
+
+  const meteors = [
+    [898, 136, 0.17], [1352, 143, 0.195], [1220, 85, 0.62],
+  ] as const;
+  for (const [x, y, phase] of meteors) {
+    const t = ((progress + phase) % 1) * 2.6;
+    if (t >= 1) continue;
+    paint.save();
+    paint.translate(x + 376 * (0.5 - t), y - 144 * (0.5 - t));
+    paint.rotate(-0.366);
+    if (paint.canvas.width < 1600) paint.scale(0.69, 0.69);
+    paint.globalAlpha = Math.sin(Math.PI * t);
+    const tail = paint.createLinearGradient(0, 0, 258, 0);
+    tail.addColorStop(0, cream);
+    tail.addColorStop(1, '#ff89aa00');
+    paint.shadowColor = '#ffae51';
+    paint.shadowBlur = 17;
+    paint.fillStyle = tail;
+    paint.beginPath();
+    paint.moveTo(0, -4);
+    paint.lineTo(260, 0);
+    paint.lineTo(0, 4);
+    paint.fill();
+    star(paint, 0, 0, 22, color.yellow);
+    star(paint, 0, 0, 17, cream);
+    paint.restore();
+  }
+}
+
 export const portrait = async () => {
   const { name, title, location } = getProfile('en').person;
-  const [width, height] = [900, 710];
-  const { canvas, stage } = await setStage(width, height, 1, { left: 0, top: 0, width: 1, height: 1, veil: [-2, -1] });
-  stage.draw({ ...shotFor('home'), lon: -7, opening: 0.85, frame: 9, lift: 11 }, 4.5, 1);
-  const { picture, paint } = await openPicture(width, height);
-  paint.fillStyle = sunset(paint, 460, 882);
-  paint.fillRect(0, 0, width, height);
-  paint.drawImage(canvas, 0, 0, width, height);
-  star(paint, 89, 212, 21, color.yellow);
-  star(paint, 812, 186, 16, cream);
+  const { picture, paint } = await openPicture(1060, 840);
+  paint.save();
+  paint.translate(-540, 240);
+  sky(paint, 0);
+  paint.drawImage(await loadImage(stargazers), 0, 0);
+  paint.restore();
   paint.textAlign = 'center';
-  lettering(paint, name, 107, '#ffcf68', '#e77e54', width / 2, 135);
+  lettering(paint, name, 122, '#ffcf68', '#e77e54', 530, 142);
   paint.fillStyle = cream;
-  paint.font = "700 44px 'M PLUS 2 Variable'";
-  paint.fillText(title, width / 2, 210);
+  paint.font = "700 52px 'M PLUS 2 Variable'";
+  paint.fillText(title, 530, 225);
   paint.fillStyle = color.cyan;
-  paint.font = "600 35px 'M PLUS 2 Variable'";
-  paint.fillText(location, width / 2, 263);
-  return picture.toDataURL('image/webp', 0.9);
+  paint.font = "600 41px 'M PLUS 2 Variable'";
+  paint.fillText(location, 530, 286);
+  return picture.toDataURL('image/webp', 0.94);
 };
 
-/** Alan waves once, then the banner stays on the last frame. */
 export const openBanner = async () => {
   const { name, title, location } = getProfile('en').person;
-  const [width, height] = [1440, 520];
-  const { canvas, stage } = await setStage(width, height, 1, { left: 0.46, top: 0, width: 0.54, height: 1, veil: [0.37, 0.46] });
-  const { picture, paint } = await openPicture(width, height);
-  const dusk = sunset(paint, 1040, 710);
-  const shot = { ...shotFor('home'), lon: -4, opening: 0.58, frame: 6.55, lift: 9.42 };
-  const stars = [
-    [46, 100],
-    [380, 55],
-    [1240, 64],
-    [578, 162],
-    [455, 85],
-    [1357, 98],
-    [36, 355],
-    [684, 63],
-  ] as const;
+  const [scene, poses] = await Promise.all([loadImage(stargazers), loadImage(wave)]);
+  const { picture, paint } = await openPicture(scene.width, scene.height);
+  const foreground = new OffscreenCanvas(scene.width, scene.height);
+  const layer = foreground.getContext('2d')!;
+  const arm = { left: 854, top: 264, size: 240 };
+  const columns = poses.width / arm.size;
+  layer.drawImage(scene, 0, 0);
+  const veil = paint.createLinearGradient(0, 0, 634, 0);
+  veil.addColorStop(0, '#130d3955');
+  veil.addColorStop(0.56, '#130d39fa');
+  veil.addColorStop(0.86, '#180d40e5');
+  veil.addColorStop(1, '#180d4000');
   return (progress: number) => {
-    stage.draw(shot, 2.9 + progress * 4.4, 1 / 14);
-    paint.fillStyle = dusk;
-    paint.fillRect(0, 0, width, height);
-    stars.forEach(([x, y], i) => star(paint, x, y, 11 + Math.sin(13 * progress + i * 2) * 6, i % 2 ? color.yellow : cream));
-    // Stagger two shooting stars behind the observatory.
-    for (const [start, x, y] of [
-      [0.05, 840, 12],
-      [0.54, 1440, 110],
-    ] as const) {
-      const t = (progress - start) * 3;
-      if (t < 0 || t > 1) continue;
-      paint.save();
-      paint.translate(x - 356 * t, y + 146 * t);
-      paint.rotate(-0.39);
-      paint.globalAlpha = Math.sin(Math.PI * t);
-      const tail = paint.createLinearGradient(0, 0, 230, 0);
-      tail.addColorStop(0, cream);
-      tail.addColorStop(1, '#ff89aa00');
-      paint.fillStyle = tail;
-      paint.fillRect(0, -2, 230, 4);
-      star(paint, 0, 0, 18, cream);
-      paint.restore();
-    }
-    paint.drawImage(canvas, 0, 0, width, height);
+    const lift = Math.min(1, Math.max(0, (0.33 - Math.abs(progress - 0.43)) / 0.17));
+    const pose = Math.round(lift * (15 + 3 * Math.cos(12 * Math.PI * (progress - 0.43))));
+    const x = pose ? ((pose - 1) % columns) * arm.size : arm.left;
+    const y = pose ? Math.floor((pose - 1) / columns) * arm.size : arm.top;
+    layer.clearRect(arm.left, arm.top, arm.size, arm.size);
+    layer.drawImage(pose ? poses : scene, x, y, arm.size, arm.size, arm.left, arm.top, arm.size, arm.size);
+    sky(paint, progress);
+    paint.drawImage(foreground, 0, 0);
+    paint.fillStyle = veil;
+    paint.fillRect(0, 0, 634, 600);
+    star(paint, 393, 52, 17, color.yellow);
+    star(paint, 510, 118, 11, cream);
     paint.save();
-    paint.translate(75, 198);
+    paint.translate(67, 216);
     paint.rotate(-0.069);
     name.split(' ').forEach((word, i) => {
-      lettering(paint, word, 134, i ? '#ffcf68' : cream, i ? '#e77e54' : '#9d85cd');
-      paint.translate(0, 124);
+      lettering(paint, word, 141, i ? '#ffcf68' : cream, i ? '#e77e54' : '#9d85cd');
+      paint.translate(0, 137);
     });
     paint.restore();
     paint.fillStyle = cream;
-    paint.font = "700 37px 'M PLUS 2 Variable'";
-    paint.fillText(title, 80, 402);
+    paint.font = "700 38px 'M PLUS 2 Variable'";
+    paint.fillText(title, 72, 450);
     paint.fillStyle = color.cyan;
-    paint.font = "600 30px 'M PLUS 2 Variable'";
-    paint.fillText(location, 81, 452);
+    paint.font = "600 32px 'M PLUS 2 Variable'";
+    paint.fillText(location, 73, 507);
     return picture.toDataURL('image/png');
   };
 };

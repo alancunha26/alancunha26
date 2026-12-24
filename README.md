@@ -1,4 +1,4 @@
-<a href="https://alancunha.com"><picture><source media="(max-width: 900px)" srcset="readme/portrait.webp"><source media="(prefers-reduced-motion: reduce)" srcset="readme/observatory.webp"><img src="readme/banner.webp" width="100%" alt="Alan Cunha, senior software engineer in Santa Catarina, Brazil. Alan and his Siamese cat at the observatory."></picture></a>
+<a href="https://alancunha.com"><picture><source media="(max-width: 900px)" srcset="readme/portrait.webp"><source media="(prefers-reduced-motion: reduce)" srcset="readme/stargazers.webp"><img src="readme/banner.webp" width="100%" alt="Alan Cunha, senior software engineer in Santa Catarina, Brazil. Alan sits with his four cats on a tiny planet under shooting stars."></picture></a>
 
 <p align="center">
   <a href="https://alancunha.com/resume">Resume</a> ·

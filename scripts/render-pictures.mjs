@@ -1,4 +1,3 @@
-// Renders the pictures that ship as files, all from the live scene. Needs a graphics card, ffmpeg and Chromium.
 // Run: node scripts/render-pictures.mjs [previews] [stills] [atlas] [eclipse] [press] [cartridges] [banner]
 import { execFile } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -118,11 +117,11 @@ const tasks = {
       }
       await promisify(execFile)('ffmpeg', [
         '-y', '-loglevel', 'error', '-i', join(frames, '000.png'),
-        '-c:v', 'libwebp', '-quality', '90', join(root, 'readme/observatory.webp'),
+        '-c:v', 'libwebp', '-quality', '90', join(root, 'readme/stargazers.webp'),
       ]);
       await promisify(execFile)('ffmpeg', [
         '-y', '-loglevel', 'error', '-framerate', String(BANNER.rate), '-i', join(frames, '%03d.png'),
-        '-c:v', 'libwebp_anim', '-loop', '1', '-quality', '76', '-compression_level', '4', join(root, 'readme/banner.webp'),
+        '-c:v', 'libwebp_anim', '-loop', '1', '-quality', '88', '-compression_level', '4', join(root, 'readme/banner.webp'),
       ]);
     } finally {
       rmSync(frames, { recursive: true });
