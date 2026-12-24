@@ -8,7 +8,7 @@ import { shotFor } from '../../src/scene/journey';
 import { color } from '../../src/scene/palette';
 import { openPicture, setStage } from './scenes';
 import stargazers from './stargazers.webp?url';
-import wave from './wave.webp?url';
+import loop from './stargazers.webm?url';
 
 const cream = '#fff4d7';
 const ink = '#15112f';
@@ -47,7 +47,7 @@ async function loadImage(url: string) {
   return image;
 }
 
-function sky(paint: CanvasRenderingContext2D, progress: number) {
+function sky(paint: CanvasRenderingContext2D, progress?: number) {
   const dusk = paint.createRadialGradient(1070, 665, 50, 1070, 665, 810);
   dusk.addColorStop(0, '#ffb76a');
   dusk.addColorStop(0.27, '#ff7883');
@@ -56,11 +56,13 @@ function sky(paint: CanvasRenderingContext2D, progress: number) {
   dusk.addColorStop(1, '#130d39');
   paint.fillStyle = dusk;
   paint.fillRect(0, -240, 1600, 840);
+  const phase = (progress ?? 0) * 2 * Math.PI;
   const random = dice(26);
   for (let i = 0; i < 460; i++) {
     const x = random.between(0, 1600);
     const y = random.between(-240, 530);
     paint.globalAlpha = random.between(0.16, 0.8);
+    if (progress !== undefined && i % 4 === 0) paint.globalAlpha *= 0.7 + 0.3 * Math.cos(phase * 3 + i);
     paint.fillStyle = random.pick([cream, color.cyan, color.blossom]);
     paint.beginPath();
     paint.arc(x, y, random.between(0.5, 2), 0, 2 * Math.PI);
@@ -71,13 +73,14 @@ function sky(paint: CanvasRenderingContext2D, progress: number) {
     [62, 94], [679, 236], [806, 35], [1232, 98],
     [1560, 193], [1384, 265], [602, -146], [1524, -57],
   ] as const;
-  stars.forEach(([x, y], i) => star(paint, x, y, 11 + Math.sin(4 * Math.PI * progress + i * 2) * 5, i % 2 ? color.yellow : cream));
+  stars.forEach(([x, y], i) => star(paint, x, y, 11 + Math.sin(2 * phase + i * 2) * 5, i % 2 ? color.yellow : cream));
 
   const meteors = [
-    [898, 136, 0.17], [1352, 143, 0.195], [1220, 85, 0.62],
+    [898, 136, 0.442], [1352, 143, 0.507], [1220, 85, 6.8],
+    [930, 136, 5.3], [1410, 125, 3.8], [1160, 96, 2.13],
   ] as const;
-  for (const [x, y, phase] of meteors) {
-    const t = ((progress + phase) % 1) * 2.6;
+  for (const [x, y, offset] of meteors) {
+    const t = ((progress ?? 0) * 8 + offset) % 8;
     if (t >= 1) continue;
     paint.save();
     paint.translate(x + 376 * (0.5 - t), y - 144 * (0.5 - t));
@@ -106,7 +109,7 @@ export const portrait = async () => {
   const { picture, paint } = await openPicture(1060, 840);
   paint.save();
   paint.translate(-540, 240);
-  sky(paint, 0);
+  sky(paint);
   paint.drawImage(await loadImage(stargazers), 0, 0);
   paint.restore();
   paint.textAlign = 'center';
@@ -120,29 +123,52 @@ export const portrait = async () => {
   return picture.toDataURL('image/webp', 0.94);
 };
 
+function fireflies(paint: CanvasRenderingContext2D, progress: number) {
+  const random = dice(17);
+  const phase = progress * 2 * Math.PI;
+  paint.save();
+  paint.fillStyle = cream;
+  paint.shadowColor = color.yellow;
+  paint.shadowBlur = 8;
+  for (let i = 0; i < 22; i++) {
+    const x = random.between(505, 1610) + 27 * Math.sin(phase + i);
+    const y = random.between(470, 590) - 21 * Math.cos(phase * 2 + i);
+    paint.globalAlpha = 0.42 + 0.38 * Math.sin(phase * 3 + 5 * i);
+    paint.beginPath();
+    paint.arc(x, y, random.between(1.2, 3), 0, 2 * Math.PI);
+    paint.fill();
+  }
+  paint.restore();
+}
+
 export const openBanner = async () => {
   const { name, title, location } = getProfile('en').person;
-  const [scene, poses] = await Promise.all([loadImage(stargazers), loadImage(wave)]);
+  const scene = await loadImage(stargazers);
+  const video = document.createElement('video');
+  await new Promise<void>((resolve, reject) => {
+    video.onloadeddata = () => resolve();
+    video.onerror = () => reject(video.error);
+    video.src = loop;
+  });
   const { picture, paint } = await openPicture(scene.width, scene.height);
-  const foreground = new OffscreenCanvas(scene.width, scene.height);
-  const layer = foreground.getContext('2d')!;
-  const arm = { left: 854, top: 264, size: 240 };
-  const columns = poses.width / arm.size;
-  layer.drawImage(scene, 0, 0);
   const veil = paint.createLinearGradient(0, 0, 634, 0);
   veil.addColorStop(0, '#130d3955');
   veil.addColorStop(0.56, '#130d39fa');
   veil.addColorStop(0.86, '#180d40e5');
   veil.addColorStop(1, '#180d4000');
-  return (progress: number) => {
-    const lift = Math.min(1, Math.max(0, (0.33 - Math.abs(progress - 0.43)) / 0.17));
-    const pose = Math.round(lift * (15 + 3 * Math.cos(12 * Math.PI * (progress - 0.43))));
-    const x = pose ? ((pose - 1) % columns) * arm.size : arm.left;
-    const y = pose ? Math.floor((pose - 1) / columns) * arm.size : arm.top;
-    layer.clearRect(arm.left, arm.top, arm.size, arm.size);
-    layer.drawImage(pose ? poses : scene, x, y, arm.size, arm.size, arm.left, arm.top, arm.size, arm.size);
+  return async (progress?: number) => {
     sky(paint, progress);
-    paint.drawImage(foreground, 0, 0);
+    if (progress === undefined) {
+      paint.drawImage(scene, 0, 0);
+    } else {
+      await new Promise<void>((resolve, reject) => {
+        video.onseeked = () => resolve();
+        video.onerror = () => reject(video.error);
+        video.currentTime = video.duration * progress;
+      });
+      paint.drawImage(video, 0, 0, scene.width, scene.height);
+      fireflies(paint, progress);
+    }
     paint.fillStyle = veil;
     paint.fillRect(0, 0, 634, 600);
     star(paint, 393, 52, 17, color.yellow);

@@ -11,7 +11,7 @@ import { scenes as projectScenes } from '../src/data/models.ts';
 import { locales, paths, previewImage } from '../src/i18n/routes.ts';
 import { executablePath } from './chromium.mjs';
 
-const BANNER = { frames: 62, rate: 14 };
+const BANNER = { frames: 180, rate: 15 };
 const root = fileURLToPath(new URL('..', import.meta.url));
 const decode = (dataUrl) => Buffer.from(dataUrl.split(',')[1], 'base64');
 
@@ -111,17 +111,26 @@ const tasks = {
     const draw = await profile.evaluateHandle((module) => module.openBanner());
     const frames = mkdtempSync(join(tmpdir(), 'banner-'));
     try {
+      writeFileSync(join(frames, 'still.png'), decode(await draw.evaluate((frame) => frame())));
       for (let i = 0; i < BANNER.frames; i++) {
-        const picture = await draw.evaluate((frame, progress) => frame(progress), i / (BANNER.frames - 1));
+        const picture = await draw.evaluate((frame, progress) => frame(progress), (i + 0.5) / BANNER.frames);
         writeFileSync(join(frames, String(i).padStart(3, '0') + '.png'), decode(picture));
       }
       await promisify(execFile)('ffmpeg', [
-        '-y', '-loglevel', 'error', '-i', join(frames, '000.png'),
+        '-y', '-loglevel', 'error', '-i', join(frames, 'still.png'),
         '-c:v', 'libwebp', '-quality', '90', join(root, 'readme/stargazers.webp'),
       ]);
+      const keepTitleFromFirstFrame = [
+        'scale=1200:450:flags=lanczos,format=yuva420p,split[full][alpha]',
+        '[alpha]alphaextract,drawbox=w=422:h=ih:color=black:t=fill:enable=n,' +
+          'drawbox=w=462:y=170:h=92:color=black:t=fill:enable=n[mask]',
+        '[full][mask]alphamerge',
+      ].join(';');
       await promisify(execFile)('ffmpeg', [
         '-y', '-loglevel', 'error', '-framerate', String(BANNER.rate), '-i', join(frames, '%03d.png'),
-        '-c:v', 'libwebp_anim', '-loop', '1', '-quality', '88', '-compression_level', '4', join(root, 'readme/banner.webp'),
+        '-vf', keepTitleFromFirstFrame,
+        '-c:v', 'libwebp', '-loop', '0',
+        '-quality', '76', '-compression_level', '5', join(root, 'readme/banner.webp'),
       ]);
     } finally {
       rmSync(frames, { recursive: true });
