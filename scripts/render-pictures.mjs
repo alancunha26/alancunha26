@@ -1,5 +1,5 @@
 // Renders the pictures that ship as files, all from the live scene. Needs a graphics card, ffmpeg and Chromium.
-// Run: node scripts/render-pictures.mjs [previews] [stills] [atlas] [eclipse] [press] [postcards] [banner]
+// Run: node scripts/render-pictures.mjs [previews] [stills] [atlas] [eclipse] [press] [cartridges] [banner]
 import { execFile } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -12,7 +12,7 @@ import { scenes as projectScenes } from '../src/data/models.ts';
 import { locales, paths, previewImage } from '../src/i18n/routes.ts';
 import { executablePath } from './chromium.mjs';
 
-const BANNER = { width: 1280, height: 480, frames: 80, rate: 12 };
+const BANNER = { frames: 62, rate: 14 };
 const root = fileURLToPath(new URL('..', import.meta.url));
 const decode = (dataUrl) => Buffer.from(dataUrl.split(',')[1], 'base64');
 
@@ -24,10 +24,10 @@ const browser = await chromium.launch({
   args: ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'],
 });
 
-const openScenes = async () => {
+const openScenes = async (module = 'scenes') => {
   const page = await browser.newPage();
   await page.goto(`${origin}/404`);
-  return page.evaluateHandle(() => import('/scripts/pictures/scenes.ts'));
+  return page.evaluateHandle((url) => import(url), '/scripts/pictures/' + module + '.ts');
 };
 
 const tasks = {
@@ -96,35 +96,37 @@ const tasks = {
     await page.close();
   },
 
-  /** The four links in README.md. */
-  postcards: () =>
-    Promise.all(
-      Object.entries({
-        sloparty: 'Sloparty',
-        dotfiles: 'Dotfiles',
-        importers: 'Rulebook importers',
-        orbit: 'Resume',
-      }).map(async ([shot, caption]) => {
-        const scenes = await openScenes();
-        const card = await scenes.evaluate((module, [name, text]) => module.postcard(name, text), [shot, caption]);
-        writeFileSync(join(root, `readme/${caption.split(' ')[0].toLowerCase()}.webp`), decode(card));
-      }),
-    ),
-
-  /** The animation at the top of README.md. */
-  banner: async () => {
-    const scenes = await openScenes();
-    const draw = await scenes.evaluateHandle((module, { width, height }) => module.openBanner(width, height), BANNER);
-    const frames = mkdtempSync(join(tmpdir(), 'banner-'));
-    for (let i = 0; i < BANNER.frames; i++) {
-      const picture = await draw.evaluate((frame, progress) => frame(progress), i / BANNER.frames);
-      writeFileSync(join(frames, `${String(i).padStart(3, '0')}.png`), decode(picture));
+  /** The project links and the hidden cat model in README.md. */
+  cartridges: async () => {
+    for (const id of ['sloparty', 'dotfiles', 'importers', 'bonus']) {
+      const profile = await openScenes('profile');
+      const art = await profile.evaluate((module, name) => name === 'bonus' ? module.bonus() : module.cartridge(name), id);
+      writeFileSync(join(root, 'readme', id + '.webp'), decode(art));
     }
-    await promisify(execFile)('ffmpeg', [
-      ...['-y', '-loglevel', 'error', '-framerate', String(BANNER.rate), '-i', join(frames, '%03d.png')],
-      ...['-c:v', 'libwebp_anim', '-loop', '0', '-quality', '74', '-compression_level', '4', join(root, 'readme/banner.webp')],
-    ]);
-    rmSync(frames, { recursive: true });
+  },
+
+  /** Use the same shot for the wave and the reduced-motion still. */
+  banner: async () => {
+    const profile = await openScenes('profile');
+    writeFileSync(join(root, 'readme/portrait.webp'), decode(await profile.evaluate((module) => module.portrait())));
+    const draw = await profile.evaluateHandle((module) => module.openBanner());
+    const frames = mkdtempSync(join(tmpdir(), 'banner-'));
+    try {
+      for (let i = 0; i < BANNER.frames; i++) {
+        const picture = await draw.evaluate((frame, progress) => frame(progress), i / (BANNER.frames - 1));
+        writeFileSync(join(frames, String(i).padStart(3, '0') + '.png'), decode(picture));
+      }
+      await promisify(execFile)('ffmpeg', [
+        '-y', '-loglevel', 'error', '-i', join(frames, '000.png'),
+        '-c:v', 'libwebp', '-quality', '90', join(root, 'readme/observatory.webp'),
+      ]);
+      await promisify(execFile)('ffmpeg', [
+        '-y', '-loglevel', 'error', '-framerate', String(BANNER.rate), '-i', join(frames, '%03d.png'),
+        '-c:v', 'libwebp_anim', '-loop', '1', '-quality', '76', '-compression_level', '4', join(root, 'readme/banner.webp'),
+      ]);
+    } finally {
+      rmSync(frames, { recursive: true });
+    }
   },
 };
 
