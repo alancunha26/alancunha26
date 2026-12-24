@@ -8,9 +8,8 @@ import Badge from './Badge.astro';
 interface Props {
   ui: Ui;
   companies: Company[];
-  resume: string;
 }
-const { companies, ui, resume } = Astro.props;
+const { companies, ui } = Astro.props;
 const size = 5;
 const count = Math.min(size, companies.length);
 const path = 'M80 41 ' + Array.from({ length: count - 1 }, (_, i) => `q80 ${i % 2 ? -46 : 46} 160 0`).join(' ');
@@ -37,14 +36,11 @@ const path = 'M80 41 ' + Array.from({ length: count - 1 }, (_, i) => `q80 ${i % 
           <button class="key" popovertarget={'log-' + id}>
             {ui.mission} <span>＋</span>
           </button>
-          <a class="info" href={resume}>
-            {ui.resume} <Icon name="outbound" />
-          </a>
         </div>
       </div>
       <div class="manual log" popover="auto" id={'log-' + id} role="dialog" aria-labelledby={'company-' + id}>
         <button class="close" popovertarget={'log-' + id} popovertargetaction="hide" aria-label={ui.close}>
-          ×
+          <Icon name="close" />
         </button>
         <p class="kicker">
           {ui.mission} / {numberLabel(i + 1)}
@@ -60,10 +56,6 @@ const path = 'M80 41 ' + Array.from({ length: count - 1 }, (_, i) => `q80 ${i % 
             ))}
           </div>
         ))}
-        <a class="key" href={resume}>
-          {ui.readResume}
-          <Icon name="outbound" />
-        </a>
       </div>
     </article>
   ))}

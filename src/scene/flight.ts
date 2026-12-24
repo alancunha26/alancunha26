@@ -53,7 +53,7 @@ export class Orbit extends Group {
   }
 
   update(flight: Flight, time: number, pointer: { x: number; y: number } | null, exitDistance: number) {
-    const { from, to, progress: t, turn } = flight;
+    const { from, to, progress: t } = flight;
     const { departing, dir, pose } = this.path.advance(flight);
     const { arc, height, bank, boost } = pose;
     const glide = t * t * (3 - 2 * t);
@@ -78,7 +78,7 @@ export class Orbit extends Group {
       body.position.set(0.34 + d * exitDistance, -1.12 - Math.abs(d) * 3, -Math.abs(d) * 6);
       body.rotation.set(
         0.15 + Math.cos(time * 0.5) * 0.035,
-        turn + 0.16 * Math.sin(time * 0.42) + d * 2,
+        0.16 * Math.sin(time * 0.42) + d * 2,
         -0.27 - Math.sin(time * 0.37) * 0.07 + d,
       );
       moons.forEach((moon, i) => {

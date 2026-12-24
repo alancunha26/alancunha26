@@ -12,7 +12,13 @@
   display: none !important;
 }
 body {
+  -webkit-user-select: none;
+  user-select: none;
   color: var(--paper);
+}
+a,
+img {
+  -webkit-user-drag: none;
 }
 button,
 a {
@@ -193,9 +199,7 @@ main {
 .key:active {
   translate: 0 3px;
 }
-.language {
-  margin-left: auto;
-}
+.github,
 #motion,
 #audio,
 .language,
@@ -203,6 +207,7 @@ main {
   padding: 0;
 }
 .resume {
+  margin-left: auto;
   background: #fff0d9;
   color: var(--ink);
   border: 2px solid var(--ink);
@@ -357,11 +362,8 @@ html[data-scene='ready'] body {
 [data-scene='ready'] main {
   height: 100dvh;
 }
-html[data-scene='ready']:not([data-area='picnic']) main:not(:has(.active > .copy.scrolls)) {
+html[data-scene='ready'] main:not(:has(:popover-open)) {
   touch-action: pinch-zoom;
-}
-html[data-scene='ready'] main:has(:popover-open) {
-  touch-action: auto;
 }
 [data-scene='ready'] #scene {
   display: block;
@@ -736,6 +738,10 @@ html:is([data-area='arcade'], [data-area='space']) .stepper {
   rotate: -9deg;
 }
 .close {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  z-index: 1;
   position: absolute;
   right: 1rem;
   top: 1rem;
@@ -743,7 +749,7 @@ html:is([data-area='arcade'], [data-area='space']) .stepper {
   width: 2.35rem;
   height: 2.35rem;
   border-radius: 50%;
-  font: bold 1.4rem var(--body);
+  font-size: 1.1rem;
   background: var(--key);
 }
 .manual h3,
@@ -794,6 +800,13 @@ html:is([data-area='arcade'], [data-area='space']) .stepper {
 }
 .entry p + p {
   margin-top: 0.6rem;
+}
+[data-scene='ready'] .letter:not(.scrolls) {
+  touch-action: pinch-zoom;
+}
+.letter.scrolls {
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
 }
 .letter {
   position: absolute;
@@ -1080,8 +1093,10 @@ html[data-area='space'] .route {
 }
 #score {
   position: absolute;
-  top: 19%;
-  left: 70%;
+  pointer-events: none;
+  white-space: nowrap;
+  top: max(14%, var(--bar));
+  left: 58%;
   translate: -50%;
   color: #ffce50;
   background: #231638;
@@ -1442,8 +1457,10 @@ html[data-area='space'] .route {
     font-size: 0.72rem;
   }
   #score {
-    left: 47%;
-    top: 13%;
+    left: 22%;
+    top: max(11%, var(--bar));
+    font-size: clamp(0.68rem, 2.95vw, 0.93rem);
+    padding: 0.5em 0.8em;
   }
   html:is([data-area='arcade'], [data-area='space']) .stepper {
     inset: auto 4vw max(1.6rem, 4.6svh);
@@ -1488,7 +1505,6 @@ html[data-area='space'] .route {
     padding: 1.25rem;
     max-height: 53dvh;
     overflow: auto;
-    touch-action: pan-y;
     font-size: 0.83rem;
   }
   .letter h2 {
@@ -1527,6 +1543,12 @@ html[data-area='space'] .route {
   }
   [data-area='arcade'] .copy .kicker:not(:has(.view-all)) {
     display: none;
+  }
+}
+@media (max-width: 405px) {
+  #controls {
+    padding-inline: 2.4vw;
+    gap: 1.2vw;
   }
 }
 @media (max-width: 380px), (max-height: 715px) and (orientation: portrait) {
@@ -1628,9 +1650,7 @@ html[data-area='space'] .route {
 .actions .info {
   color: #fff9e7;
 }
-[data-area='space'] .actions .info {
-  color: var(--dot);
-}
+
 @media (max-width: 540px) {
   html:not([data-area='home']) .hud.shortcut {
     display: none;
@@ -1641,13 +1661,18 @@ html[data-area='space'] .route {
 }
 @media (max-width: 365px) {
   #controls {
-    padding-inline: 0.45rem;
+    padding-inline: 2vw;
+    gap: 0.8vw;
+  }
+  #controls .resume {
+    padding-inline: 0.39rem;
   }
   .resume svg {
     display: none;
   }
-  .hud {
-    min-width: 1.93rem;
+  #controls .hud:not(.resume) {
+    height: min(2rem, 9.1vw);
+    min-width: min(2rem, 9.1vw);
   }
 }
 @media (max-height: 555px) and (orientation: landscape) {
@@ -1815,7 +1840,9 @@ html[data-area='space'] .route {
     width: 3.4rem;
   }
   #score {
-    left: 68%;
+    top: var(--bar);
+    left: 56%;
+    font-size: 0.76rem;
   }
 }
 @media (max-width: 680px) and (orientation: landscape) {

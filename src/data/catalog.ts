@@ -79,6 +79,7 @@ function read<T extends { id: string; model: string }>(file: string, source: str
 const profile = z.strictObject({
   person: z.strictObject({
     name: text,
+    fullName: text,
     title: localized,
     region: text,
     country: localized,
@@ -87,7 +88,6 @@ const profile = z.strictObject({
     github: z.httpUrl(),
     linkedin: z.httpUrl(),
   }),
-  education: z.strictObject({ school: text, degree: localized, year: date }),
   skills: z.array(z.strictObject({ group: label, names: z.array(label).min(1) })),
 });
 const keys = z.enum([
@@ -99,7 +99,6 @@ const keys = z.enum([
   'experience',
   'skills',
   'projects',
-  'education',
   'contact',
   'email',
   'languageName',

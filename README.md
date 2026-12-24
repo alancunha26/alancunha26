@@ -7,6 +7,6 @@ On **[alancunha.com](https://alancunha.com)**, pick a [game cartridge](https://a
 <a href="https://sloparty.com"><img src="readme/sloparty.webp" width="49%" alt="Sloparty: party games to play with friends, each on your own screen."></a>
 <a href="https://github.com/alancunha26/Dotfiles"><img src="readme/dotfiles.webp" width="49%" alt="Dotfiles: my Arch Linux desktop in one repo, with Tokyo Night everywhere."></a>
 <a href="https://alancunha.com/#importers"><img src="readme/rulebook.webp" width="49%" alt="Rulebook importers: tools that turn tabletop rulebooks into linked Markdown notes."></a>
-<a href="https://alancunha.com/resume"><img src="readme/resume.webp" width="49%" alt="Resume: work experience, skills and education."></a>
+<a href="https://alancunha.com/resume"><img src="readme/resume.webp" width="49%" alt="Resume: work experience, projects and skills."></a>
 
 [Email](mailto:alan@alancunha.com) | [LinkedIn](https://www.linkedin.com/in/alancunha26/)

@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import type { Ui } from '../i18n/ui';
 import type { BadgeName } from '../data/models';
 import { numberLabel } from '../data/models';
@@ -15,7 +16,7 @@ const { id, title, ui, entries } = Astro.props;
 
 <div id={id} popover="auto" class="manual directory" role="dialog" aria-label={title}>
   <button class="close" popovertarget={id} popovertargetaction="hide" aria-label={ui.close}>
-    ×
+    <Icon name="close" />
   </button>
   <h3>{title}</h3>
   <nav>

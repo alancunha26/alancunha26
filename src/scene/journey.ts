@@ -19,7 +19,7 @@ const shots: Record<ProjectShot | 'home' | 'contact', Shot> = {
   },
   sloparty: { ...sites.sloparty, ...close },
   dotfiles: { ...sites.dotfiles, ...close, frame: 6.3 },
-  importers: { ...sites.importers, ...close, frame: 6.6, lift: 1.2 },
+  importers: { ...sites.importers, ...close, tilt: 23, frame: 6.6, lift: 1.2 },
   // One full turn after the first projects, so the planet never spins back.
   contact: { ...sites.picnic, ...close, lon: sites.picnic.lon + 360, tilt: 33, frame: 7, lift: 1.2 },
 };
@@ -46,7 +46,7 @@ export const landing = (name: string): Shot => {
   return {
     ...shot,
     side: 0,
-    tilt: name === 'contact' ? 29 : 23,
+    tilt: name === 'contact' || name === 'sloparty' ? 29 : 23,
     frame: name === 'contact' ? 7.55 : 7.35,
     lift: name === 'contact' ? 1.38 : 1.52,
   };

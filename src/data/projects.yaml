@@ -58,3 +58,8 @@
     - Node.js
     - Handlebars
     - Zod
+  link:
+    label:
+      en: GitHub
+      pt-BR: GitHub
+    href: https://github.com/alancunha26/dndb-importer

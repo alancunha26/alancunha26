@@ -1,3 +1,4 @@
+import { buildDie } from './d20-model';
 import { astronautHead, suit, sleeve } from './astronaut';
 import { rocketBody, jet } from './spacecraft';
 import { Matrix4, Vector3 } from 'three';
@@ -155,15 +156,6 @@ const buildTram = () => {
   }
   for (const z of [-0.2, 0.2]) kit.ball(0.06, color.lamp, { at: [1.57, 0.38, z], glow: 1 }, 10);
   kit.box([0.16, 0.1, 0.12], color.ink, { at: [0, 0.2, 0] });
-  return kit.build();
-};
-
-const buildDie = () => {
-  const kit = new Kit();
-  const golden = (1 + Math.sqrt(5)) / 2;
-  const corners = [[-1, golden, 0], [1, golden, 0], [-1, -golden, 0], [1, -golden, 0], [0, -1, golden], [0, 1, golden], [0, -1, -golden], [0, 1, -golden], [golden, 0, -1], [golden, 0, 1], [-golden, 0, -1], [-golden, 0, 1]].map(([x, y, z]) => new Vector3(x, y, z).setLength(0.5));
-  const faces = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]] as const;
-  for (const [i, face] of faces.entries()) kit.triangle(face.map((corner) => corners[corner]!.toArray()) as unknown as [Spot, Spot, Spot], i % 3 ? color.violet : '#d6bbff');
   return kit.build();
 };
 

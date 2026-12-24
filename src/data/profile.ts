@@ -15,6 +15,7 @@ export const itinerary: Itinerary = {
 
 export interface Person {
   name: string;
+  fullName: string;
   title: string;
   location: string;
   region: string;
@@ -50,17 +51,10 @@ export interface Role {
   highlights: string[];
 }
 
-export interface Education {
-  school: string;
-  degree: string;
-  year: string;
-}
-
 export interface Profile {
   person: Person;
   projects: Project[];
   companies: Company[];
-  education: Education;
   /** Skill names by group name, in display order. */
   skills: Record<string, string[]>;
 }
@@ -70,7 +64,7 @@ type Name = string | Localized;
 
 const inLocale = (name: Name, locale: Locale) => (typeof name === 'string' ? name : name[locale]);
 
-const { person, education, skills } = readProfile(profile);
+const { person, skills } = readProfile(profile);
 
 const present: Localized = { en: 'now', 'pt-BR': 'hoje' };
 const until: Localized<{ date: string; present: string }> = {
@@ -119,7 +113,6 @@ export function getProfile(locale: Locale): Profile {
         highlights: role.highlights.map((highlight) => highlight[locale]),
       })),
     })),
-    education: { ...education, degree: education.degree[locale] },
     skills: Object.fromEntries(
       skills.map(({ group, names }) => [inLocale(group, locale), names.map((name) => inLocale(name, locale))]),
     ),

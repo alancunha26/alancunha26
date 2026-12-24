@@ -1,6 +1,68 @@
 import { scenes, type Itinerary } from '../data/models';
 import { navigation, type Destination } from './navigation';
 
+// Measure before and after the layout change. The hidden buttons leave over their
+// previous positions while the controls that stay in the header slide into place.
+function changeButtons(buttons: HTMLElement[], change: () => void) {
+  const before = buttons.map((button) => {
+    // offsetLeft/Top describe the layout before transforms. Preserve the in-flight
+    // transform separately so an interrupted entrance never jumps to full size.
+    const { opacity, transform } = getComputedStyle(button);
+    return {
+      x: button.offsetLeft,
+      y: button.offsetTop,
+      width: button.offsetWidth,
+      opacity: Number(opacity),
+      transform,
+    };
+  });
+  for (const button of buttons) {
+    for (const animation of button.getAnimations()) if (animation.id === 'header') animation.cancel();
+  }
+  change();
+  const after = buttons.map((button) => ({ x: button.offsetLeft, width: button.offsetWidth }));
+  buttons.forEach((button, i) => {
+    const old = before[i]!;
+    const now = after[i]!;
+    if (!now.width && old.width && old.opacity > 0) {
+      const fixed = {
+        position: 'fixed',
+        display: 'flex',
+        pointerEvents: 'none',
+        left: old.x + 'px',
+        top: old.y + 'px',
+        width: old.width + 'px',
+      };
+      button.animate(
+        [
+          { ...fixed, opacity: old.opacity, transform: old.transform },
+          { ...fixed, opacity: 0, transform: 'translateY(-14px) scale(.78)' },
+        ],
+        { id: 'header', duration: 160, easing: 'ease-in' },
+      );
+    } else if (now.width && (!old.width || old.x !== now.x || old.opacity < 1 || old.transform !== 'none')) {
+      const enter = !old.width;
+      const previous = old.transform === 'none' ? '' : old.transform;
+      button.animate(
+        [
+          {
+            opacity: enter ? 0 : old.opacity,
+            transform: enter ? 'translateY(-14px) scale(.78)' : `translateX(${old.x - now.x}px) ${previous}`,
+          },
+          { opacity: 1, transform: 'none' },
+        ],
+        {
+          id: 'header',
+          delay: enter ? 130 : 0,
+          duration: 320,
+          fill: 'backwards',
+          easing: 'cubic-bezier(.22,.85,.26,1.16)',
+        },
+      );
+    }
+  });
+}
+
 export function controller(itinerary: Itinerary, move: (from: Destination, to: Destination) => void) {
   const { home, picnic, resolve, next } = navigation(itinerary);
   const root = document.documentElement;
@@ -8,7 +70,7 @@ export function controller(itinerary: Itinerary, move: (from: Destination, to: D
   const shots = document.querySelectorAll<HTMLElement>('[data-shot]');
   const choices = document.querySelectorAll<HTMLAnchorElement>('[data-choice]');
   const lang = document.querySelector<HTMLAnchorElement>('.language')!;
-  const language = lang.getAttribute('href')!;
+  const buttons = Array.from(document.querySelectorAll<HTMLElement>('#controls .hud'));
   const live = document.querySelector<HTMLElement>('.announce')!;
   const sky = document.querySelector<HTMLElement>('.sky')!;
   let current = resolve(location.hash);
@@ -20,9 +82,17 @@ export function controller(itinerary: Itinerary, move: (from: Destination, to: D
     start: 0,
   }));
 
+  const announce = () => {
+    live.textContent =
+      document.querySelector<HTMLElement>('[data-shot].active h2')?.textContent ??
+      document.querySelector('h1 span')!.textContent;
+  };
+
   const display = () => {
     const { id: name, area, position, scene, dot } = current;
-    root.dataset.area = area;
+    if (root.dataset.area !== area && root.hasAttribute('data-playing')) {
+      changeButtons(buttons, () => (root.dataset.area = area));
+    } else root.dataset.area = area;
     sky.style.setProperty('--sky-color', scene ? scenes[scene].sky : 'transparent');
     root.style.setProperty('--dot', dot ?? '#c4adff');
     root.classList.remove('crt');
@@ -62,10 +132,8 @@ export function controller(itinerary: Itinerary, move: (from: Destination, to: D
       if (el.dataset.choice === name) el.setAttribute('aria-current', 'location');
       else el.removeAttribute('aria-current');
     }
-    lang.setAttribute('href', language + (current !== home ? '#' + name : ''));
-    live.textContent =
-      document.querySelector<HTMLElement>('[data-shot].active h2')?.textContent ??
-      document.querySelector('h1 span')!.textContent;
+    lang.hash = current === home ? '' : name;
+    announce();
   };
   const navigate = (target: Destination, push = true) => {
     document.querySelectorAll<HTMLElement>(':popover-open').forEach((el) => el.hidePopover());
@@ -76,10 +144,10 @@ export function controller(itinerary: Itinerary, move: (from: Destination, to: D
     display();
     move(before, current);
   };
-  const step = (dir: number, loop = false) => navigate(next(current, dir, loop));
+  const step = (dir: number) => navigate(next(current, dir));
   const blocked = () => !root.dataset.scene || document.querySelector(':popover-open');
-  document.getElementById('prev')!.onclick = () => step(-1, true);
-  document.getElementById('next')!.onclick = () => step(1, true);
+  document.getElementById('prev')!.onclick = () => step(-1);
+  document.getElementById('next')!.onclick = () => step(1);
   document.addEventListener('click', (event) => {
     if (
       !root.dataset.scene ||
@@ -96,7 +164,11 @@ export function controller(itinerary: Itinerary, move: (from: Destination, to: D
     event.preventDefault();
     navigate(resolve(a.hash));
   });
-  window.addEventListener('hashchange', () => navigate(resolve(location.hash), false));
+  // History jumps across language paths can change the fragment without a hashchange event.
+  const restore = () => navigate(resolve(location.hash), false);
+  window.addEventListener('popstate', restore);
+  window.addEventListener('hashchange', restore);
+  document.addEventListener('dragstart', (event) => event.preventDefault());
   const scrollable = (target: EventTarget | null, delta: number) => {
     if (!(target instanceof Element)) return false;
     const region = target.closest('.letter,.copy.scrolls');
@@ -121,29 +193,33 @@ export function controller(itinerary: Itinerary, move: (from: Destination, to: D
         : 0;
     if (!dir || (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && scrollable(e.target, dir))) return;
     e.preventDefault();
-    step(dir, e.key === 'ArrowRight' || e.key === 'ArrowLeft');
+    step(dir);
   });
-  let last = 0,
-    amount = 0,
-    lock = 0;
+  // Treat one trackpad gesture, including its inertial tail, as a single step.
+  let last = -Infinity;
+  let amount = 0;
+  let consumed = false;
   window.addEventListener(
     'wheel',
     (e) => {
-      const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (e.ctrlKey || blocked() || scrollable(e.target, delta)) return;
+      if (e.ctrlKey || blocked() || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       const now = performance.now();
-      if (now - last > 155) amount = 0;
+      const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+      if (now - last > 150 || (delta * amount < 0 && Math.abs(delta) >= 8)) {
+        amount = 0;
+        consumed = false;
+      }
       last = now;
-      if (now < lock) return;
-      amount += delta * (e.deltaMode === 0 ? 1 : 30);
-      if (Math.abs(amount) < 48) return;
+      if (scrollable(e.target, delta)) consumed = true;
+      if (consumed) return;
+      amount += delta;
+      if (Math.abs(amount) < 36) return;
+      consumed = true;
       step(Math.sign(amount));
-      amount = 0;
-      lock = now + 1050;
     },
     { passive: true },
   );
-  return { current: () => current, step, display };
+  return { current: () => current, step, display, announce };
 }
 
 export const sounds = () => {

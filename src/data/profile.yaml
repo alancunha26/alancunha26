@@ -1,6 +1,7 @@
 # Name, introduction, contact and resume details. Only add public information.
 person:
   name: Alan Cunha
+  fullName: Alan Alegre da Cunha
   title:
     en: Senior software engineer
     pt-BR: Engenheiro de software sênior
@@ -15,13 +16,6 @@ person:
   github: https://github.com/alancunha26
   linkedin: https://www.linkedin.com/in/alancunha26/
 
-education:
-  school: CEDUP Abílio Paulo
-  degree:
-    en: Technical degree in Information Technology
-    pt-BR: Curso técnico em Tecnologia da Informação
-  year: "2017"
-
 skills:
   - group: Web
     names:
@@ -35,6 +29,9 @@ skills:
       en: Server
       pt-BR: Servidor
     names:
+      - Elixir
+      - Phoenix
+      - GraphQL
       - Node.js
       - Ruby on Rails
       - PHP
@@ -46,6 +43,8 @@ skills:
       - React Native
       - iOS
       - Xcode
+      - Flutter
+      - Objective-C
   - group:
       en: Tools
       pt-BR: Ferramentas

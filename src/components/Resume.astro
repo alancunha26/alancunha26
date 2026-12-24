@@ -12,7 +12,7 @@ interface Props {
 }
 
 const { locale } = Astro.props;
-const { education, person, projects, companies: jobs, skills } = getProfile(locale);
+const { person, projects, companies: jobs, skills } = getProfile(locale);
 const ui = getUi(locale);
 
 const readable = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');
@@ -28,7 +28,7 @@ const readable = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace
 
     <main>
       <header>
-        <h1>{person.name}</h1>
+        <h1>{person.fullName}</h1>
         <p class="headline">{person.title}, <span>{person.location}</span></p>
         <ul class="contact">
           <li><a href={`mailto:${person.email}`}>{person.email}</a></li>
@@ -72,20 +72,6 @@ const readable = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace
       </section>
 
       <section>
-        <h2>{ui.skills}</h2>
-        <dl class="skills">
-          {
-            Object.entries(skills).map(([group, names]) => (
-              <div>
-                <dt>{group}</dt>
-                <dd>{names.join(', ')}</dd>
-              </div>
-            ))
-          }
-        </dl>
-      </section>
-
-      <section>
         <h2>{ui.projects}</h2>
         <div class="entries">
           {
@@ -104,12 +90,17 @@ const readable = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace
       </section>
 
       <section>
-        <h2>{ui.education}</h2>
-        <article class="role">
-          <h3>{education.school}</h3>
-          <p class="period"><time datetime={education.year}>{education.year}</time></p>
-          <p class="degree">{education.degree}</p>
-        </article>
+        <h2>{ui.skills}</h2>
+        <dl class="skills">
+          {
+            Object.entries(skills).map(([group, names]) => (
+              <div>
+                <dt>{group}</dt>
+                <dd>{names.join(', ')}</dd>
+              </div>
+            ))
+          }
+        </dl>
       </section>
     </main>
   </div>
@@ -214,12 +205,8 @@ const readable = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace
     margin-top: 1rem;
   }
 
-  .highlights,
-  .degree {
-    grid-column: 1 / -1;
-  }
-
   .highlights {
+    grid-column: 1 / -1;
     max-width: 42rem;
     margin-top: 0.25rem;
     padding-left: 1.125rem;
@@ -349,7 +336,7 @@ const readable = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace
     }
 
     h1 {
-      font-size: clamp(3.5rem, 5.6vw, 4.4rem);
+      font-size: clamp(2.5rem, 4vw, 3.2rem);
     }
   }
 

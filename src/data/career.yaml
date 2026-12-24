@@ -10,9 +10,15 @@
     - title:
         en: Senior Software Engineer
         pt-BR: Engenheiro de Software Sênior
-      start: "2025"
+      start: 2025-07
       end: present
-      highlights: []
+      highlights:
+        - en: Build a web application with Elixir and Phoenix on the server and Angular and React in the browser.
+          pt-BR: Desenvolvo uma aplicação web com Elixir e Phoenix no servidor e Angular e React no navegador.
+        - en: Design and test GraphQL and real-time APIs.
+          pt-BR: Projeto e testo APIs GraphQL e de comunicação em tempo real.
+        - en: Investigate and resolve production incidents.
+          pt-BR: Investigo e resolvo incidentes em produção.
 
 - id: simples-dental
   model: simples-dental
@@ -22,7 +28,7 @@
     pt-BR: Software para clínicas odontológicas
   roles:
     - title:
-        en: Senior Front-end Developer
+        en: Senior Front-end Engineer
         pt-BR: Desenvolvedor Front-end Sênior
       start: 2022-07
       end: 2025-02
@@ -36,13 +42,13 @@
 
 - id: exon-sistemas
   model: exon-sistemas
-  company: Exon Sistemas
+  company: Exon Sistemas e Consultoria
   about:
     en: Warehouse management software
     pt-BR: Software de gestão de armazéns
   roles:
     - title:
-        en: Senior Full-stack Developer
+        en: Senior Software Engineer
         pt-BR: Desenvolvedor Full-stack Sênior
       start: 2021-10
       end: 2022-06
@@ -62,8 +68,8 @@
     pt-BR: Aplicativo de finanças pessoais
   roles:
     - title:
-        en: Full-stack Developer
-        pt-BR: Desenvolvedor Full-stack
+        en: Software Engineer
+        pt-BR: Desenvolvedor Full-stack Pleno
       start: 2021-06
       end: 2022-06
       highlights:
@@ -72,7 +78,7 @@
         - en: Started the move of the iOS app to Flutter.
           pt-BR: Iniciei a migração do aplicativo iOS para Flutter.
     - title:
-        en: iOS Lead Developer
+        en: iOS Lead Engineer
         pt-BR: Desenvolvedor iOS Líder
       start: 2019-02
       end: 2021-06
@@ -82,8 +88,8 @@
         - en: Trained and led new mobile developers.
           pt-BR: Treinei e liderei novos desenvolvedores mobile.
     - title:
-        en: Front-end Developer
-        pt-BR: Desenvolvedor Front-end
+        en: Front-end Engineer
+        pt-BR: Desenvolvedor Front-end Pleno
       start: 2018-06
       end: 2019-02
       highlights:
@@ -98,7 +104,7 @@
     pt-BR: Agência web
   roles:
     - title:
-        en: Junior Full-stack Developer
+        en: Junior Software Engineer
         pt-BR: Desenvolvedor Full-stack Júnior
       start: 2018-02
       end: 2018-06

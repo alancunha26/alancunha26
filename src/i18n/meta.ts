@@ -25,11 +25,11 @@ export function getMeta(page: PageId, locale: Locale): Meta {
     resume: {
       en: {
         title: `${name} resume | ${title}`,
-        description: `Resume of ${name}, ${job} in ${location}. Work experience, skills, projects and education.`,
+        description: `Resume of ${name}, ${job} in ${location}. Work experience, projects and skills.`,
       },
       'pt-BR': {
         title: `Currículo de ${name} | ${title}`,
-        description: `Currículo de ${name}, ${job} em ${location}. Experiência profissional, habilidades, projetos e formação.`,
+        description: `Currículo de ${name}, ${job} em ${location}. Experiência profissional, projetos e habilidades.`,
       },
     },
   };

@@ -2,7 +2,6 @@ export interface Flight {
   from: number;
   to: number;
   progress: number;
-  turn: number;
 }
 
 interface Pose {

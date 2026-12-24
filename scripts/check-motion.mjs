@@ -3,12 +3,14 @@ import { fileURLToPath } from 'node:url';
 import { preview } from 'astro';
 import { chromium } from 'playwright-core';
 import { paths } from '../src/i18n/routes.ts';
+import { Quaternion, Vector3 } from 'three';
+import { faces, Roll, rollDuration } from '../src/scene/d20.ts';
 import { FlightPath } from '../src/scene/flight-path.ts';
 import { executablePath } from './chromium.mjs';
 
 function checkReversal() {
   const path = new FlightPath();
-  const pose = (from, to, progress) => path.advance({ from, to, progress, turn: 0 }).pose;
+  const pose = (from, to, progress) => path.advance({ from, to, progress }).pose;
   const mid = pose(0, 1, 0.5);
   assert.deepEqual(pose(1, 0, 0), mid, 'Reversing reset the rocket or the stars');
   const turn = pose(1, 0, 0.01);
@@ -22,7 +24,27 @@ function checkReversal() {
   assert.deepEqual(pose(0, 1, 0), launch, 'Changing destination during launch reset the flight');
 }
 
+function checkDie() {
+  const roll = new Roll();
+  const camera = new Quaternion().setFromAxisAngle(new Vector3(1, 2, 3).normalize(), 1.4);
+  const forward = new Vector3(0, 0, 1).applyQuaternion(camera);
+  const up = new Vector3(0, 1, 0).applyQuaternion(camera);
+  assert.equal(new Set(faces.map((f) => f.value)).size, 20);
+  for (let value = 1; value <= 20; value++) {
+    const face = faces.find((f) => f.value === value);
+    const center = face.a.clone().add(face.b).add(face.c).divideScalar(3);
+    const norm = center.clone().normalize();
+    const opposite = faces.find((f) => f.value === 21 - value);
+    assert.ok(opposite.frame.elements.slice(8, 11).every((n, i) => Math.abs(n + norm.getComponent(i)) < 1e-6));
+    roll.begin(0, value, true);
+    const end = roll.rotation(rollDuration, camera);
+    assert.ok(norm.applyQuaternion(end).dot(forward) > 0.99999, 'Face ' + value + ' points away');
+    assert.ok(face.a.clone().sub(center).normalize().applyQuaternion(end).dot(up) > 0.99999, 'Upside down ' + value);
+  }
+}
+
 checkReversal();
+checkDie();
 const root = fileURLToPath(new URL('..', import.meta.url));
 const app = await preview({ root, logLevel: 'warn', server: { host: '127.0.0.1', port: 0 } });
 const origin = `http://127.0.0.1:${app.port}`;
@@ -71,6 +93,26 @@ const checkMotion = async (browser) => {
   const { projects, companies } = await page.locator('#scene').evaluate((el) => JSON.parse(el.dataset.itinerary));
   const jobs = companies.map((c) => 'job-' + c.id);
   const first = projects[0].id;
+  const stops = ['home', ...projects.map((p) => p.id), ...jobs, 'contact'];
+  await page.mouse.move(720, 510);
+  await page.mouse.down();
+  await page.mouse.move(230, 310, { steps: 5 });
+  await page.mouse.up();
+  await at('home');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.body).userSelect), 'none');
+
+  // A wheel burst advances once. Neither end of the itinerary wraps.
+  for (const dir of [1, -1]) {
+    const order = dir > 0 ? stops : stops.toReversed();
+    for (const stop of [order[0], ...order.slice(1), order.at(-1)]) {
+      await page.waitForTimeout(175);
+      const delta = stop === order[0] ? -dir : dir;
+      await page.evaluate((delta) => {
+        for (const step of [98, 71, 22, 4]) window.dispatchEvent(new WheelEvent('wheel', { deltaY: delta * step }));
+      }, delta);
+      await at(stop);
+    }
+  }
   await page.locator('.career').click();
   await at(jobs[0]);
   assert.ok(!home.equals(await page.screenshot(view)), 'The observatory did not change on launch');
@@ -83,11 +125,12 @@ const checkMotion = async (browser) => {
   await page.keyboard.press('ArrowRight');
   await at(jobs[second]);
   assert.ok(await page.locator('.log:popover-open .entry').first().isVisible());
-  assert.equal(await page.locator('.log:popover-open a').getAttribute('href'), paths.resume.en);
+  assert.equal(await page.locator('#experience a[href*="/resume"]').count(), 0);
+  assert.equal(await page.locator('#controls .resume').getAttribute('href'), paths.resume.en);
   await page.keyboard.press('Escape');
   if (jobs.length > 1) {
     await page.keyboard.press('ArrowRight');
-    await at(jobs[(second + 1) % jobs.length]);
+    await at(jobs[second + 1] ?? 'contact');
     await page.goBack();
     await at(jobs[second]);
   }
@@ -109,7 +152,7 @@ const checkMotion = async (browser) => {
     }
     await page.locator('#next').click();
   }
-  await at(first);
+  await at(jobs[0]);
   await page.locator('.mail').click();
   await at('contact');
   await paused();
@@ -131,8 +174,24 @@ const checkMotion = async (browser) => {
     await button.click();
     await paused();
   }
-  await page.setViewportSize(phone);
   await page.locator('.home').click();
+  await page.locator('.arcade').click();
+  await button.click();
+  const flashes = await page.evaluate(() => {
+    const shortcut = document.querySelector('.shortcut[href="#projects"]');
+    const mail = document.querySelector('.mail');
+    const opacity = (el) => (el.offsetWidth ? Number(getComputedStyle(el).opacity) : 0);
+    mail.click();
+    for (const animation of document.getAnimations()) {
+      if (animation.id === 'header') animation.currentTime = 80;
+    }
+    const before = [opacity(shortcut), opacity(mail)];
+    document.querySelector('#controls .home').click();
+    return [opacity(shortcut), opacity(mail)].some((v, i) => v > before[i] + 0.01);
+  });
+  assert.equal(flashes, false, 'An interrupted header animation flashed at full opacity');
+  await button.click();
+  await page.setViewportSize(phone);
   await page.locator('.arcade').click();
   await at(first);
   assert.ok(
@@ -144,10 +203,48 @@ const checkMotion = async (browser) => {
   );
   await page.locator('article.active .actions [popovertarget^="manual-"]').click();
   await page.locator('.manual:popover-open .close').click();
+  await page.evaluate(() => (window.sceneBefore = document.querySelector('canvas')));
   await page.locator('.language').click();
-  await page.locator('#motion').waitFor();
+  await page.locator('html[lang="pt-BR"]').waitFor();
   await at(first);
-  assert.equal(await page.locator('html').getAttribute('lang'), 'pt-BR');
+  assert.equal(await page.locator('.resume').getAttribute('href'), '/pt-br/resume');
+  assert.ok(
+    await page.evaluate(() => window.sceneBefore === document.querySelector('canvas')),
+    'Switch rebuilt the scene',
+  );
+  await page.goBack();
+  await page.locator('html[lang="en"]').waitFor();
+  await at(first);
+  await page.goForward();
+  await page.locator('html[lang="pt-BR"]').waitFor();
+  await at(first);
+  await page.keyboard.press('ArrowRight');
+  const following = projects[1]?.id ?? jobs[0];
+  await at(following);
+  await page.evaluate(() => history.go(-2));
+  await page.locator('html[lang="en"]').waitFor();
+  await at(first);
+  await page.evaluate(() => history.go(2));
+  await page.locator('html[lang="pt-BR"]').waitFor();
+  await at(following);
+  await page.keyboard.press('ArrowLeft');
+  await at(first);
+  assert.equal(await page.locator('#controls .resume + .language + .github').count(), 1);
+  for (const width of [320, 360, 390, 414, 540, 768, 900]) {
+    await page.setViewportSize({ width, height: 690 });
+    assert.ok(
+      await page
+        .locator('#controls .hud:visible')
+        .evaluateAll((items) =>
+          items.every(
+            (el, i) =>
+              el.getBoundingClientRect().right <= innerWidth &&
+              (!i || items[i - 1].getBoundingClientRect().right <= el.getBoundingClientRect().left),
+          ),
+        ),
+      'Header overflows at ' + width,
+    );
+  }
   const desk = page
     .locator('article[data-template="desk"]')
     .filter({ has: page.locator('h2', { hasText: /^Dotfiles$/ }) });
@@ -199,6 +296,31 @@ const checkAtlas = async (browser, viewport, path) => {
     'The controller icon touches the project label',
   );
   const projects = await page.locator('.cart').evaluateAll((links) => links.map((a) => a.dataset.choice));
+  await page.locator('.map').click();
+  const map = page.locator('#atlas');
+  const links = await map
+    .locator('nav a')
+    .evaluateAll((items) => items.map((a) => ({ href: a.hash, x: a.offsetLeft, y: a.offsetTop })));
+  assert.deepEqual(
+    links.map((a) => a.href),
+    ['#top', ...projects.map((id) => '#' + id), '#experience', '#contact'],
+  );
+  for (const [i, link] of links.entries()) {
+    const prev = links[i - 1];
+    if (prev) assert.ok(link.x > prev.x || link.y > prev.y + 50, 'Map order differs from scroll order');
+  }
+  assert.ok(
+    await map.locator('.close').evaluate((button) => {
+      const box = button.getBoundingClientRect();
+      const icon = button.querySelector('svg').getBoundingClientRect();
+      return (
+        Math.abs(box.y + box.height / 2 - icon.y - icon.height / 2) < 1 &&
+        Math.abs(box.x + box.width / 2 - icon.x - icon.width / 2) < 1
+      );
+    }),
+    'Close icon is off center',
+  );
+  await map.locator('.close').click();
   if (viewport === phone && projects.length > 1) {
     await page.locator('.arcade').click();
     const { x, y, width, height } = await page.locator('article.active .lead').boundingBox();
@@ -211,6 +333,19 @@ const checkAtlas = async (browser, viewport, path) => {
     }
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await page.locator('#' + projects[1] + ' h2').waitFor({ timeout: 3000 });
+    await page.locator('.mail').click();
+    const letter = page.locator('.letter');
+    if (await letter.evaluate((el) => el.scrollHeight === el.clientHeight)) {
+      const box = await letter.boundingBox();
+      for (let i = 0; i <= 6; i++) {
+        await touch.send('Input.dispatchTouchEvent', {
+          type: i ? 'touchMove' : 'touchStart',
+          touchPoints: [{ x: box.x + box.width * 0.32, y: box.y + box.height * 0.34 + 15 * i }],
+        });
+      }
+      await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await page.locator('#experience.active h2:visible').waitFor({ timeout: 3000 });
+    }
     await touch.detach();
   }
   const count = page.locator('[data-count]');

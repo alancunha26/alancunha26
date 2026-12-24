@@ -1,3 +1,5 @@
+import { rollDuration } from './d20';
+import { switchLanguage } from './language';
 import { clearingFor, landing, travel, wide } from './journey';
 import type { Cat, Coat } from './cats';
 import { Stage } from './stage';
@@ -50,22 +52,23 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
   let time = 4,
     last = 0,
     frame = 0,
-    spin = 0,
     slow = 0,
     titleBottom = 0;
   let from: Destination,
     progress = 1,
     duration = 1,
     arrival = playing ? 0 : 1;
-  let grabbed: { x: number; y: number; id: number } | null = null;
+  let press: { x: number; y: number; id: number } | null = null;
   let actionTimer = 0;
+  let revealAt = Infinity;
   const route = controller(itinerary, (before, next) => {
     window.clearTimeout(actionTimer);
+    revealAt = Infinity;
+    delete score.dataset.roll;
     progress = playing ? 0 : 1;
     from = before;
-    spin = 0;
     arrival = 1;
-    grabbed = null;
+    press = null;
     const leaving = space(before),
       entering = space(next);
     duration = entering ? (leaving ? 1.7 : 1.94) : 1.23;
@@ -79,6 +82,11 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
 
   function measure() {
     titleBottom = masthead.getBoundingClientRect().bottom;
+    const letter = document.querySelector<HTMLElement>('#contact.active .letter');
+    if (letter) {
+      letter.classList.toggle('scrolls', letter.scrollHeight > letter.clientHeight);
+      return;
+    }
     const copy = document.querySelector<HTMLElement>('[data-shot].active > .copy');
     const track = document.querySelector<HTMLElement>('section.active [data-window]');
     if (!copy || !track) return;
@@ -97,6 +105,15 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
       copy.style.maxHeight = Math.max(80, room) + 'px';
     }
   }
+  function roll() {
+    const value = 1 + Math.floor(Math.random() * 20);
+    score.hidden = true;
+    score.dataset.roll = String(value);
+    revealAt = playing ? time + rollDuration : time;
+    stage.rollDie(time, value, playing);
+    if (!playing) draw(1);
+  }
+
   function draw(step: number) {
     const dest = route.current();
     const home = dest.area === 'home';
@@ -109,7 +126,6 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
           from: fromSpace ? from.position : -1,
           to: dest.position,
           progress: fromSpace ? t : (t - 0.22) / 0.78,
-          turn: (spin * Math.PI) / 180,
         },
         time,
       );
@@ -121,7 +137,7 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
       stage.draw(
         {
           ...shot,
-          lon: shot.lon - spin - enter * 22,
+          lon: shot.lon - enter * 22,
           lift: shot.lift + enter * 1.4,
           drop: leave * 1.55,
           frame: shot.frame + leave * 6,
@@ -130,8 +146,12 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
         step,
       );
     }
-    const resident =
-      dest.cat && t >= 0.93 && arrival > 0.48 && Math.abs(spin) < 15 ? stage.resident(dest.cat) : undefined;
+    if (time >= revealAt) {
+      score.textContent = score.dataset.result + ' ' + score.dataset.roll + '!';
+      score.hidden = false;
+      revealAt = Infinity;
+    }
+    const resident = dest.cat && t >= 0.93 && arrival > 0.48 ? stage.resident(dest.cat) : undefined;
     pet.hidden = !resident;
     if (resident) {
       const small = !wide(innerWidth, innerHeight);
@@ -151,7 +171,6 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
       progress = Math.min(1, progress + step / duration);
       if (progress === 1) delete root.dataset.travel;
     }
-    if (!grabbed) spin *= Math.exp(-step * 3.9);
     draw(step);
     slow = gap > 0.029 && gap < 0.45 ? slow + 1 : Math.max(0, slow - 0.5);
     if (slow > 22) {
@@ -165,7 +184,10 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
     if (document.hidden || toggle.hidden) return;
     if (!playing) {
       progress = arrival = 1;
-      spin = 0;
+      if (Number.isFinite(revealAt)) {
+        stage.rollDie(time, Number(score.dataset.roll), false);
+        revealAt = time;
+      }
       delete root.dataset.travel;
       draw(1);
       return;
@@ -177,11 +199,12 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
     playing = value;
     toggle.setAttribute('aria-pressed', String(!value));
     toggle.title = (value ? toggle.dataset.pause : toggle.dataset.play)!;
+    toggle.setAttribute('aria-label', toggle.title);
     root.toggleAttribute('data-playing', value);
     if (!playing) {
       document.querySelectorAll('.heart,.spark').forEach((el) => el.remove());
       for (const motion of document.getAnimations()) {
-        if (motion instanceof CSSTransition) motion.cancel();
+        if (motion instanceof CSSTransition || motion.id === 'header') motion.cancel();
       }
     }
     start();
@@ -225,6 +248,13 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
     if (!toggle.hidden) resize();
   });
   void document.fonts.ready.then(measure);
+  switchLanguage(document.querySelector<HTMLAnchorElement>('.language')!, () => {
+    route.announce();
+    measure();
+    const result = score.dataset.roll;
+    if (result) score.textContent = score.dataset.result + ' ' + result + '!';
+    if (!playing) draw(1);
+  });
   document.addEventListener('visibilitychange', start);
   calm.addEventListener('change', () => setPlaying(!calm.matches));
   toggle.onclick = () => setPlaying(!playing);
@@ -270,31 +300,32 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
       } else if (action === 'desk') {
         play([932, 698]);
         control.setAttribute('aria-pressed', String(root.classList.toggle('crt')));
-      } else if (action === 'library') {
-        play([523, 392, 330, 494]);
-        score.hidden = true;
-        window.clearTimeout(actionTimer);
-        actionTimer = window.setTimeout(
-          () => {
-            score.textContent = score.dataset.result + ' ' + (1 + Math.floor(Math.random() * 20)) + '!';
-            score.hidden = false;
-            play([880]);
-          },
-          playing ? 1050 : 0,
-        );
-      }
+      } else if (action === 'library') roll();
     };
   }
+  const onDie = (e: PointerEvent) => {
+    const { scene } = route.current();
+    return scene && scenes[scene].action === 'library' && progress === 1 && stage.overDie(onScreen(e));
+  };
   window.addEventListener('pointerdown', (e) => {
-    if (!e.isPrimary || e.button !== 0 || toggle.hidden) return;
-    if (!backdrop(e)) {
-      if (
-        e.pointerType === 'touch' &&
-        e.target instanceof Element &&
-        e.target.closest('.copy,.intro') &&
-        !e.target.closest('a,button')
-      )
-        grabbed = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    press = null;
+    if (!e.isPrimary || e.button !== 0 || toggle.hidden || document.querySelector(':popover-open')) return;
+    if (!(e.target instanceof Element) || e.target.closest('a,button,header,.manual,#atlas')) return;
+    press = { x: e.clientX, y: e.clientY, id: e.pointerId };
+  });
+  window.addEventListener('pointerup', (e) => {
+    if (press?.id !== e.pointerId) return;
+    const dx = e.clientX - press.x;
+    const dy = e.clientY - press.y;
+    press = null;
+    const distance = Math.max(Math.abs(dx), Math.abs(dy));
+    if (e.pointerType === 'touch' && distance >= 48) {
+      route.step(-Math.sign(Math.abs(dx) > Math.abs(dy) ? dx : dy));
+      return;
+    }
+    if (distance > 8 || !backdrop(e) || toggle.hidden) return;
+    if (onDie(e)) {
+      roll();
       return;
     }
     if (route.current().area === 'home' && stage.overAlan(onScreen(e)) && playing) {
@@ -307,31 +338,19 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
       visit(cat, e.clientX, e.clientY);
       return;
     }
-    grabbed = { x: e.clientX, y: e.clientY, id: e.pointerId };
-    if (e.pointerType === 'mouse') e.preventDefault();
   });
   window.addEventListener('pointermove', (e) => {
     if (toggle.hidden) return;
-    if (grabbed?.id === e.pointerId) {
-      if (playing) spin = Math.max(-52, Math.min(52, (120 * (e.clientX - grabbed.x)) / innerWidth));
-      return;
-    }
     if (e.pointerType !== 'mouse') return;
     stage.pointer = onScreen(e);
     const cat = !space(route.current()) && backdrop(e) && stage.catAt(stage.pointer);
     document.body.style.cursor =
-      cat || (route.current().area === 'home' && playing && backdrop(e) && stage.overAlan(stage.pointer))
+      cat ||
+      (backdrop(e) && onDie(e)) ||
+      (route.current().area === 'home' && playing && backdrop(e) && stage.overAlan(stage.pointer))
         ? 'pointer'
         : '';
   });
-  window.addEventListener('pointerup', (e) => {
-    if (grabbed?.id !== e.pointerId) return;
-    const dx = e.clientX - grabbed.x,
-      dy = e.clientY - grabbed.y;
-    grabbed = null;
-    if (Math.max(Math.abs(dx), Math.abs(dy)) >= 48)
-      route.step(-Math.sign(Math.abs(dx) > Math.abs(dy) ? dx : dy), Math.abs(dx) > Math.abs(dy));
-  });
-  window.addEventListener('pointercancel', () => (grabbed = null));
+  window.addEventListener('pointercancel', () => (press = null));
   root.addEventListener('pointerleave', () => (stage.pointer = null));
 }

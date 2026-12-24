@@ -46,7 +46,7 @@ const palette = (model: Project['model']) => ({ '--dot': scenes[model].dot, '--s
       </button>
       <div class="manual" id={'manual-' + id} popover="auto" role="dialog" aria-labelledby={'label-' + id}>
         <button popovertarget={'manual-' + id} popovertargetaction="hide" class="close" aria-label={ui.close}>
-          ×
+          <Icon name="close" />
         </button>
         <Badge name={scenes[model].badge} />
         <h3 id={'label-' + id}>{name}</h3>

@@ -1,6 +1,7 @@
 import type { Action } from '../data/models';
+import { Roll } from './d20';
 import { Alan } from './alan';
-import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Vector3, type Camera } from 'three';
+import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Quaternion, Vector3, type Camera } from 'three';
 import { Cat, type CatOptions, type CatShapes, type Coat } from './cats';
 import type { City } from './city';
 import { direction, FLOOR, RADIUS, sites, standing, TRACK_LIFT, type Site, type Spot } from './globe';
@@ -78,7 +79,8 @@ export class Planet extends Group {
   private readonly residentOf = new Map<Cat, { site: Vector3; other: Vector3; size: number }>();
   private readonly material = createInkMaterial();
   private readonly tram: Mesh;
-  private readonly die: Mesh;
+  readonly die: Mesh;
+  readonly roll = new Roll();
   private readonly disco: Mesh;
   private readonly balloons: Mesh;
   private readonly satellite: Mesh;
@@ -88,7 +90,6 @@ export class Planet extends Group {
   private readonly lampSpots = lamps.map(({ site, at }) => new Vector3(...at).applyMatrix4(standing(site)));
   private tramLongitude = 24;
   private partyStart = -10;
-  private rolledAt = -10;
 
   resident(coat: Coat | undefined, picnic: boolean) {
     return this.cats.find((cat, i) => cat.coat === coat && (residents[i]!.site === sites.picnic) === picnic);
@@ -96,7 +97,6 @@ export class Planet extends Group {
 
   activate(action: Action, time: number) {
     if (action === 'party') this.partyStart = time;
-    if (action === 'library') this.rolledAt = time;
   }
 
   constructor(city: City, shapes: CatShapes) {
@@ -155,14 +155,17 @@ export class Planet extends Group {
     this.place(this.tram, { lat: 0, lon: this.tramLongitude }, [0, TRACK_LIFT + 0.03 + Math.abs(Math.sin(time * 9)) * 0.008, 0]);
 
     const party = Math.min(1, Math.max(0, 1 - (time - this.partyStart) / 3.5));
-    const roll = Math.max(0, 1 - (time - this.rolledAt) / 1.55);
-    this.place(
-      this.die,
-      sites.importers,
-      [0.55, FLOOR + 2.7 + Math.sin(time * 1.1) * 0.1 + roll * Math.abs(Math.sin(roll * 10)) * 1.12, -0.9 + roll * 2],
-      [time * 0.5 - roll * 25, time * 0.7 - roll * 16, 0],
-      1 + roll * 0.62,
-    );
+    const t = this.roll.progress(time);
+    const bounce = Math.sin(t * Math.PI) * (1 - t * 0.55);
+    const dieSpot = new Vector3(1.015, FLOOR + 2.65 + Math.sin(time * 1.1) * 0.085 + bounce * 0.72, -0.62 + bounce * 2.1)
+      .applyMatrix4(standing(sites.importers));
+    // Face the actual camera, including its off-centre view on narrow screens.
+    const world = dieSpot.clone().applyMatrix4(this.matrixWorld);
+    const up = new Vector3(0, 1, 0).applyQuaternion(camera.quaternion);
+    const facing = new Quaternion().setFromRotationMatrix(new Matrix4().lookAt(camera.position, world, up))
+      .premultiply(this.quaternion.clone().invert());
+    const size = 1.72 + 0.55 * bounce;
+    this.die.matrix.compose(dieSpot, this.roll.rotation(time, facing), new Vector3(size, size, size));
     this.place(
       this.disco,
       sites.sloparty,
@@ -189,9 +192,7 @@ export class Planet extends Group {
     });
 
     const center = direction(focus);
-    this.alan.visible = focus.lat > 54;
-    this.alan.scale.setScalar(1.18 * ease((focus.lat - 54) / 25));
-    if (this.alan.visible) this.alan.update(time, pointer);
+    this.alan.update(time, pointer);
     const atPicnic = ease((direction(sites.picnic).dot(center) - 0.45) * 4);
     this.petals.forEach((petal, i) => {
       if (!atPicnic) {

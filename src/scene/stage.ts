@@ -1,6 +1,6 @@
 import type { World, Action } from '../data/models';
 import type { Solid } from './kit';
-import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
+import { PerspectiveCamera, Raycaster, Scene, Vector2, Vector3, WebGLRenderer } from 'three';
 import { unpackCats, type Cat, type Coat } from './cats';
 import catsFile from './cats.bin?url';
 import type { City } from './city';
@@ -225,6 +225,16 @@ export class Stage {
 
   activateProject(action: Action, time: number) {
     this.planet.activate(action, time);
+  }
+
+  rollDie(time: number, value: number, animate: boolean) {
+    this.planet.roll.begin(time, value, animate);
+  }
+
+  overDie(pointer: { x: number; y: number }) {
+    const ray = new Raycaster();
+    ray.setFromCamera(new Vector2(pointer.x, pointer.y), this.camera);
+    return ray.intersectObject(this.planet.die, false).length > 0;
   }
 
   overAlan(pointer: { x: number; y: number }) {

@@ -20,14 +20,14 @@ const stops = [
 ---
 
 <div popover="auto" id="atlas" role="dialog" aria-labelledby="atlas-title">
-  <button popovertarget="atlas" popovertargetaction="hide" aria-label={ui.close}>
-    ×
+  <button class="close" popovertarget="atlas" popovertargetaction="hide" aria-label={ui.close}>
+    <Icon name="close" />
   </button>
   <h2 id="atlas-title">{ui.mapTitle}</h2>
   <nav class:list={[stops.length === 6 && 'classic']}>
     <svg viewBox="0 0 890 420" preserveAspectRatio="none" aria-hidden="true">
       <path
-        d="M105 96 Q288 262 421 107 T774 96 C980 285 644 174 685 318 Q570 429 458 325 T113 328"
+        d="M112 84 Q275 205 443 94 T774 95 C973 176 739 232 505 204 S10 168 108 324 Q267 424 447 324 T774 320"
         stroke="#93532f"
         fill="none"
         stroke-dasharray="4 10"
@@ -89,19 +89,6 @@ const stops = [
     background: #090825b8;
     backdrop-filter: blur(9px);
   }
-  button {
-    position: absolute;
-    top: 0.65rem;
-    right: 0.65rem;
-    cursor: pointer;
-    border: 2px solid;
-    background: #ffd161;
-    font-size: 1.45rem;
-    width: 2.4rem;
-    height: 2.4rem;
-    border-radius: 50%;
-    color: inherit;
-  }
   h2 {
     font-size: clamp(1.3rem, 4vw, 2.5rem);
   }
@@ -144,12 +131,6 @@ const stops = [
     border: 4px solid #fff9ed;
     border-radius: 22% 42% 28% 36%;
     box-shadow: 0 4px #231938;
-  }
-  nav.classic a:nth-last-child(3) {
-    grid-area: 2/3;
-  }
-  nav.classic a:last-child {
-    grid-area: 2/1;
   }
   nav a:hover,
   nav a:focus-visible {
@@ -200,10 +181,6 @@ const stops = [
     nav {
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 1rem 0.6rem;
-    }
-    nav.classic a:nth-last-child(3),
-    nav.classic a:last-child {
-      grid-area: auto;
     }
     nav svg {
       display: none;

@@ -4,7 +4,7 @@ Run `pnpm dev` and open the local address it prints. Edit the YAML in `src/data`
 
 | File | What you can change |
 | --- | --- |
-| [profile.yaml](../src/data/profile.yaml) | Name, job title, location, introduction, public contact details, education and skills |
+| [profile.yaml](../src/data/profile.yaml) | Display name, full name on the résumé, job title, location, introduction, public contact details and skills |
 | [copy.yaml](../src/data/copy.yaml) | Headings, buttons, map labels, hints and accessibility text |
 | [projects.yaml](../src/data/projects.yaml) | Project names, summaries, longer descriptions, tools and links |
 | [career.yaml](../src/data/career.yaml) | Employers, roles, dates and highlights |

@@ -11,13 +11,13 @@ export const site = 'https://alancunha.com';
 
 export const paths = {
   home: { en: '/', 'pt-BR': '/pt-br' },
-  resume: { en: '/resume', 'pt-BR': '/pt-br/curriculo' },
+  resume: { en: '/resume', 'pt-BR': '/pt-br/resume' },
 } as const satisfies Record<string, Localized>;
 
 /** The pages that exist in every language. */
 export type PageId = keyof typeof paths;
 
-export const resumePdf: Localized = { en: '/alan-cunha-resume.pdf', 'pt-BR': '/alan-cunha-curriculo.pdf' };
+export const resumePdf: Localized = { en: '/alan-cunha-resume.pdf', 'pt-BR': '/alan-cunha-resume-pt-br.pdf' };
 
 /** The picture that chat apps and social sites show next to a link. */
 export const previewImage: Localized = { en: '/og.png', 'pt-BR': '/og-pt-br.png' };

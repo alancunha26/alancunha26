@@ -124,11 +124,14 @@ async function check(page, origin, locale, { jobs, work, title }) {
       assert.equal(await track.locator('a[aria-current]:visible').getAttribute('data-choice'), id);
       assert.ok((await page.locator('.language').getAttribute('href')).endsWith('#' + id));
     };
-    for (const id of ids) {
+    for (const [index, id] of ids.entries()) {
+      if (index) await page.keyboard.press('ArrowRight');
       await checkStop(id);
-      await page.keyboard.press('ArrowRight');
     }
-    await checkStop(ids[0]);
+    for (const id of ids.slice(0, -1).reverse()) {
+      await page.keyboard.press('ArrowLeft');
+      await checkStop(id);
+    }
     if (count > limit) {
       await page.locator('article.active .view-all').click();
       const list = page.locator('.directory:popover-open a');
