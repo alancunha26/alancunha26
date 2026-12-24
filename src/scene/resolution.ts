@@ -8,7 +8,7 @@ export class Resolution {
   private elapsed = 0;
   private frames = 0;
   private steady = 0;
-  private upgraded = false;
+  private trial = 0;
   private retry = 0;
   maximum = 1;
   density = 1;
@@ -26,26 +26,26 @@ export class Resolution {
   sample(seconds: number) {
     if (seconds <= 0) return;
     // Limit the effect of one long stall without ignoring sustained low frame rates.
-    this.elapsed += Math.min(seconds, 0.25);
+    this.elapsed += Math.min(seconds, 0.2);
     this.frames++;
     if (this.elapsed < 1) return;
 
     const fps = this.frames / this.elapsed;
+    this.trial = Math.max(0, this.trial - this.elapsed);
+    this.retry = Math.max(0, this.retry - this.elapsed);
     this.elapsed = this.frames = 0;
     this.steady = fps >= 28 ? this.steady + 1 : 0;
     const step = this.maximum / 8;
-    const before = this.density;
     if (fps < 24) {
-      // Back off if the last increase caused a slowdown. A sustained slowdown at
-      // the lower resolution means the load changed independently of that increase.
-      this.retry = this.upgraded ? 60 : 0;
-      this.density = Math.max(this.minimum, before - step);
-    } else if (this.retry > 0) {
-      this.retry--;
-    } else if (before < this.maximum && (fps >= 48 || this.steady >= 3)) {
-      this.density = Math.min(this.maximum, before + step);
+      // A busier part of the scene can expose an unsustainable increase seconds later.
+      // Keep the delay through further drops unless even the lowest setting stalls.
+      if (this.density === this.minimum && fps < 18) this.retry = 0;
+      else if (this.trial > 0) this.retry = 60;
+      this.density = Math.max(this.minimum, this.density - step);
+    } else if (this.density < this.maximum && this.retry === 0 && (fps >= 48 || this.steady >= 3)) {
+      this.density = Math.min(this.maximum, this.density + step);
+      this.trial = 10;
       this.steady = 0;
     }
-    this.upgraded = this.density > before;
   }
 }

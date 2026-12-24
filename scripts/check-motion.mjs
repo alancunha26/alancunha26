@@ -32,21 +32,32 @@ function checkResolution() {
   assert.deepEqual(run(60, 3), [1.75, 2], 'A fast device never recovered');
   run(15, 4);
   assert.deepEqual(run(30, 9), [1.75, 2], 'A second slowdown prevented recovery at 30 FPS');
+  screen.sample(0.25);
+  assert.deepEqual(run(30, 5), [], 'One long frame reduced the resolution');
 
-  // A GPU that can draw 22 full-resolution frames per second on a 60 Hz display.
-  const phone = new Resolution();
-  phone.resize(414, 706, 2);
-  const changes = [];
-  for (let t = 0; t < 60;) {
-    const before = phone.density;
-    const gap = Math.ceil(60 * (before / 2) ** 2 / 22) / 60;
-    phone.sample(gap);
-    if (phone.density !== before) changes.push(phone.density);
-    t += gap;
+  // Model frame time as a function of rendered pixels so a higher density costs more.
+  function simulate(frameTime) {
+    const phone = new Resolution();
+    phone.resize(414, 706, 2);
+    const changes = [];
+    for (let t = 0; t < 60;) {
+      const before = phone.density;
+      const gap = frameTime((before / 2) ** 2, t);
+      phone.sample(gap);
+      if (phone.density !== before) changes.push(phone.density);
+      t += gap;
+    }
+    return { phone, changes };
   }
+  const { phone, changes } = simulate((pixels) => Math.ceil(60 * pixels / 22) / 60);
   assert.deepEqual(changes, [1.75, 1.5, 1.75, 1.5], 'Resolution kept switching after a failed increase');
   for (let i = 0; i < 30 * 15; i++) phone.sample(1 / 30);
   assert.equal(phone.density, 2, 'A failed increase permanently blocked recovery');
+
+  // A 20 FPS scene with a 10% load variation over an 11-second animation.
+  const varying = simulate((pixels, t) => (pixels / 20) * (1 + 0.1 * Math.sin(2 * Math.PI * t / 11)));
+  assert.ok(varying.changes.length <= 6, 'A changing workload kept triggering resolution increases');
+  assert.equal(varying.phone.density, 1.5);
 
   const large = new Resolution();
   large.resize(3840, 2160, 2);
