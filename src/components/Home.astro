@@ -31,6 +31,17 @@ const missingCats = ['calico', 'lilac', 'lynx'].filter(
 ---
 
 <Page locale={locale} page="home" {...getMeta('home', locale)}>
+  <script slot="head" is:inline>
+    // Hide the static layout before first paint. Keep it usable if the module never loads.
+    document.documentElement.setAttribute('data-loading', '');
+    setTimeout(() => {
+      if (!document.documentElement.hasAttribute('data-loading')) return;
+      document.documentElement.removeAttribute('data-loading');
+      document.getElementById('scene')?.remove();
+    }, 12000);
+  </script>
+  <Firmament />
+  <div class="loading-rocket" aria-hidden="true"><Badge name="rocket" /></div>
   <header id="controls">
     <a class="home hud" href="#top" aria-label={ui.backToTop} title={ui.backToTop}>
       <svg
@@ -53,13 +64,13 @@ const missingCats = ['calico', 'lilac', 'lynx'].filter(
       <Badge name="gamepad" />
       <span>{ui.projects}</span>
     </a>
-    <a class="shortcut hud" href="#experience" aria-label={ui.career}>
-      <Badge name="rocket" />
-      <span>{ui.career}</span>
-    </a>
     <a class="mail hud" href="#contact" aria-label={ui.contact}>
       <Badge name="mail" />
       <span>{ui.contact}</span>
+    </a>
+    <a class="shortcut hud" href="#experience" aria-label={ui.career}>
+      <Badge name="rocket" />
+      <span>{ui.career}</span>
     </a>
     <a class="resume hud" href={paths.resume[locale]}>
       {ui.resume} <Icon name="outbound" />
@@ -111,7 +122,6 @@ const missingCats = ['calico', 'lilac', 'lynx'].filter(
     </button>
   </header>
   <main id="top">
-    <Firmament />
     <div class="nebula" aria-hidden="true"></div>
     <div class="masthead">
       <p class="job">{person.title}</p>
@@ -154,7 +164,6 @@ const missingCats = ['calico', 'lilac', 'lynx'].filter(
       </button>
     </section>
     <Arcade ui={ui} projects={projects} />
-    <Space ui={ui} companies={companies} />
     <section id="contact" data-shot="contact" data-area="picnic">
       <article class="letter">
         <div class="postmark">
@@ -179,11 +188,13 @@ const missingCats = ['calico', 'lilac', 'lynx'].filter(
           ))}
         </div>
         <p class="fact">{ui.siameseFact}</p>
-        <a href="#top" class="key">
-          {ui.backToTop}
+        <a href="#experience" class="key">
+          <Badge name="rocket" />
+          {ui.flight}
         </a>
       </article>
     </section>
+    <Space ui={ui} companies={companies} />
     <nav class="stepper">
       <button class="hud" id="prev" aria-label={ui.previous}>
         <Icon name="arrow" />
@@ -208,9 +219,13 @@ const missingCats = ['calico', 'lilac', 'lynx'].filter(
   import { collectCats } from '../scene/collect';
   const collect = collectCats();
   import('../scene/run')
-    .then(({ run }) => run(document.querySelector('#scene')!, document.querySelector('#motion')!, collect))
+    .then(({ run }) => {
+      const canvas = document.querySelector<HTMLCanvasElement>('#scene');
+      return canvas ? run(canvas, document.querySelector('#motion')!, collect) : undefined;
+    })
     .catch((error: unknown) => {
       document.getElementById('scene')?.remove();
       console.warn('Could not open the planet', error);
-    });
+    })
+    .finally(() => document.documentElement.removeAttribute('data-loading'));
 </script>

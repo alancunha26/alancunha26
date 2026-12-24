@@ -9,7 +9,8 @@ interface Props {
   ui: Ui;
   companies: Company[];
 }
-const { companies, ui } = Astro.props;
+const { ui } = Astro.props;
+const companies = Astro.props.companies.map((job) => ({ ...job, company: job.shortName ?? job.company }));
 const size = 5;
 const count = Math.min(size, companies.length);
 const path = 'M80 41 ' + Array.from({ length: count - 1 }, (_, i) => `q80 ${i % 2 ? -46 : 46} 160 0`).join(' ');
@@ -78,7 +79,7 @@ const path = 'M80 41 ' + Array.from({ length: count - 1 }, (_, i) => `q80 ${i % 
     </svg>
     {companies.map(({ company, roles, id, model }) => (
       <a
-        style={{ '--world': planets[model].colors[1] }}
+        style={{ '--surface': planets[model].colors[0], '--world': planets[model].colors[1] }}
         data-rings={planets[model].rings}
         data-choice={'job-' + id}
         href={'#job-' + id}

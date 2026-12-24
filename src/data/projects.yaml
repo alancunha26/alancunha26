@@ -6,8 +6,8 @@
     en: Party games to play with friends, each on your own screen. One person opens a room and drops the link in the group chat. Everyone else joins with just a name.
     pt-BR: Party games para jogar com os amigos, cada um na sua tela. Uma pessoa abre a sala e manda o link no grupo. Os outros entram só com um nome.
   detail:
-    en: The server decides what each player may see, so secrets never reach the wrong browser. When I ship a new version, live rooms move to the new server and players get their seats back.
-    pt-BR: O servidor decide o que cada jogador pode ver, então nenhum segredo chega ao navegador errado. Quando publico uma versão nova, as salas abertas passam para o servidor novo e cada jogador volta ao seu lugar.
+    en: The server filters game state per player before each WebSocket update. During deploys, the new process restores rooms from Redis and reconnects players using short-lived tokens.
+    pt-BR: O servidor filtra o estado da partida por jogador antes de cada envio via WebSocket. Nos deploys, o novo processo recupera as salas do Redis e valida os tokens de reconexão.
   stack:
     - TypeScript
     - React
@@ -28,8 +28,8 @@
     en: "My Arch Linux desktop in one repo: Hyprland, Neovim and Tokyo Night everywhere. One script sets up a fresh machine and keeps it in sync."
     pt-BR: "Meu desktop Arch Linux em um só repositório: Hyprland, Neovim e Tokyo Night em tudo. Um script configura uma máquina nova e a mantém sincronizada."
   detail:
-    en: The repo also holds a Tokyo Night editor theme with animated pixel cats on rooftops, drawn by a Python script.
-    pt-BR: O repositório também tem um tema de editor Tokyo Night com gatos animados em pixel art nos telhados, desenhados por um script em Python.
+    en: I wrote an idempotent Bash installer for Arch Linux. It checks package lists against pacman, symlinks config files and tracks migrations per machine.
+    pt-BR: Criei um instalador idempotente em Bash para Arch Linux. Ele compara as listas de pacotes com a base do pacman, cria links simbólicos e registra as migrações por máquina.
   stack:
     - Bash
     - Lua
@@ -51,8 +51,8 @@
     en: Command-line tools for game masters. They turn the tabletop rulebooks you own into Markdown notes that link to each other.
     pt-BR: Ferramentas de linha de comando para mestres de RPG. Elas transformam os livros de regras que você tem em notas Markdown com links entre si.
   detail:
-    en: Every spell, monster and item gets its own note, and every mention of it becomes a link. The tools ship with no game content.
-    pt-BR: Cada magia, monstro e item ganha uma nota própria, e cada menção vira um link. As ferramentas não incluem conteúdo dos jogos.
+    en: I built two TypeScript CLIs to parse HTML and JSON. They index entities across books, resolve cross-references and render linked Markdown notes with Handlebars.
+    pt-BR: Criei duas CLIs em TypeScript para processar HTML e JSON. Elas indexam entidades, resolvem referências entre livros e geram notas Markdown interligadas com templates Handlebars.
   stack:
     - TypeScript
     - Node.js

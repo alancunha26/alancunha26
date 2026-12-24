@@ -64,7 +64,7 @@ function changeButtons(buttons: HTMLElement[], change: () => void) {
 }
 
 export function controller(itinerary: Itinerary, move: (from: Destination, to: Destination) => void) {
-  const { home, picnic, resolve, next } = navigation(itinerary);
+  const { home, end, resolve, next } = navigation(itinerary);
   const root = document.documentElement;
   const layers = document.querySelectorAll<HTMLElement>('main>section');
   const shots = document.querySelectorAll<HTMLElement>('[data-shot]');
@@ -183,7 +183,7 @@ export function controller(itinerary: Itinerary, move: (from: Destination, to: D
       return;
     }
     if (e.key === 'End') {
-      navigate(picnic);
+      navigate(end);
       return;
     }
     const dir = ['ArrowRight', 'PageDown', 'ArrowDown'].includes(e.key)
@@ -197,19 +197,26 @@ export function controller(itinerary: Itinerary, move: (from: Destination, to: D
   });
   // Treat one trackpad gesture, including its inertial tail, as a single step.
   let last = -Infinity;
+  let previousSpeed = 0;
   let amount = 0;
   let consumed = false;
   window.addEventListener(
     'wheel',
     (e) => {
       if (e.ctrlKey || blocked() || !e.deltaY || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
-      const now = performance.now();
       const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
-      if (now - last > 150 || (delta * amount < 0 && Math.abs(delta) >= 8)) {
+      const gap = e.timeStamp - last;
+      const speed = Math.abs(delta);
+      // A stalled frame can split a decaying tail. A fresh swipe can also
+      // accelerate sharply before the previous one has come to a stop.
+      const tail = consumed && gap < 320 && speed < 36 && speed <= previousSpeed + 2;
+      const restart = consumed && previousSpeed < 24 && speed >= 36 && speed > previousSpeed * 2.5;
+      if ((gap > 150 && !tail) || restart || (delta * amount < 0 && speed >= 8)) {
         amount = 0;
         consumed = false;
       }
-      last = now;
+      last = e.timeStamp;
+      previousSpeed = speed;
       if (scrollable(e.target, delta)) consumed = true;
       if (consumed) return;
       amount += delta;

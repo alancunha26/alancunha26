@@ -107,6 +107,15 @@ const lights = [
   .sky::before {
     background: var(--sky-color, transparent);
   }
+  :global([data-loading]) .sky::before {
+    background: #0c0b27;
+  }
+  :global([data-loading]) .banks {
+    opacity: 0;
+  }
+  :global([data-playing]) .banks {
+    transition: opacity 0.4s ease-out;
+  }
   .sky::after {
     background: radial-gradient(circle, #160f42a1 1px, transparent 1.25px) 0 0 / 5px 5px;
     mask-image: linear-gradient(175deg, transparent 16%, #0006 46%, #000 80%);

@@ -102,6 +102,12 @@ export class Stage {
     );
   }
 
+  /** Release the unused context if the static fallback won the startup race. */
+  dispose() {
+    this.renderer.dispose();
+    this.renderer.forceContextLoss();
+  }
+
   resize(width: number, height: number, ratio: number) {
     const density = Math.min(Math.max(ratio, SHARP), 2, Math.sqrt(MAX_PIXELS / (width * height))) * this.quality;
     this.size = { width, height, density };

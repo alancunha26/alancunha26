@@ -28,13 +28,14 @@ export function navigation(itinerary: Itinerary) {
     shot: 'orbit',
     dot: planets[model].colors[1],
   }));
-  const stops = [home, ...arcade, ...space, picnic];
+  const stops = [home, ...arcade, picnic, ...space];
   const byId = new Map(stops.map((stop) => [stop.id, stop]));
   byId.set('projects', arcade[0]!);
   byId.set('experience', space[0]!);
   originalStops.forEach((id, i) => byId.set('stop-' + i, byId.get('job-' + id) ?? space[0]!));
   function next(current: Destination, dir: number) {
-    return stops[stops.indexOf(current) + dir] ?? current;
+    // Only forward navigation wraps. Scrolling up at home stays there.
+    return stops[stops.indexOf(current) + dir] ?? home;
   }
-  return { home, picnic, resolve: (hash: string) => byId.get(hash.slice(1)) ?? home, next };
+  return { home, end: stops.at(-1)!, resolve: (hash: string) => byId.get(hash.slice(1)) ?? home, next };
 }

@@ -29,10 +29,11 @@ export const scenes = {
   },
 } as const;
 
+// Surface, highlight and shadow. Adapt the site's accent to the night sky and use the highlight for text.
 export const planets = {
   'fullstack-labs': {
     seed: 3241,
-    colors: ['#8972d8', '#c7adff', '#66549f'],
+    colors: ['#6c64ce', '#bbaeff', '#453e90'], // fullstack.com #403fe9
     rings: true,
     moons: 1,
     trees: false,
@@ -41,7 +42,7 @@ export const planets = {
   },
   'simples-dental': {
     seed: 3242,
-    colors: ['#319f9d', '#98f9df', '#40769c'],
+    colors: ['#478bd1', '#98d9ff', '#394c92'], // simplesdental.com #2196f3
     rings: false,
     moons: 2,
     trees: true,
@@ -50,7 +51,7 @@ export const planets = {
   },
   'exon-sistemas': {
     seed: 3243,
-    colors: ['#5180cd', '#8bddff', '#4347a0'],
+    colors: ['#9eb662', '#daed9c', '#58655e'], // exonsistemas.com.br #8dc63f
     rings: true,
     moons: 0,
     trees: false,
@@ -59,7 +60,7 @@ export const planets = {
   },
   organizze: {
     seed: 3244,
-    colors: ['#e98849', '#ffd083', '#b95e59'],
+    colors: ['#409b65', '#93e9a2', '#305965'], // organizze.com.br #129e3f
     rings: false,
     moons: 1,
     trees: false,
@@ -68,7 +69,7 @@ export const planets = {
   },
   'drift-web': {
     seed: 3245,
-    colors: ['#ce5d97', '#ffb4cd', '#854084'],
+    colors: ['#36b39a', '#8cf1dc', '#336180'], // driftweb.com.br #0bd692
     rings: true,
     moons: 1,
     trees: true,

@@ -26,7 +26,7 @@ const schema = {
     knowsAbout: Object.values(skills).flat(),
     worksFor: companies
       .filter(({ roles }) => roles.some((role) => role.end === 'present'))
-      .map(({ company }) => ({ '@type': 'Organization', name: company })),
+      .map(({ company, website }) => ({ '@type': 'Organization', name: company, url: website })),
   },
 };
 ---

@@ -39,10 +39,19 @@ function confetti() {
 
 export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, collect: (coat: Coat) => void) {
   const itinerary: Itinerary = JSON.parse(canvas.dataset.itinerary!);
-  const stage = await Stage.open(
-    canvas,
-    itinerary.companies.map((c) => c.model),
-  );
+  const [stage] = await Promise.all([
+    Stage.open(
+      canvas,
+      itinerary.companies.map((c) => c.model),
+    ),
+    document.fonts.ready,
+    Promise.allSettled(Array.from(document.querySelectorAll<HTMLImageElement>('.album img'), (img) => img.decode())),
+  ]);
+  // Don't replace the static page under someone who already started reading it.
+  if (!canvas.isConnected) {
+    stage.dispose();
+    return;
+  }
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const pet = document.querySelector<HTMLButtonElement>('#pet')!;
   const masthead = document.querySelector<HTMLElement>('.masthead')!;
@@ -247,7 +256,6 @@ export async function run(canvas: HTMLCanvasElement, toggle: HTMLButtonElement, 
   window.addEventListener('resize', () => {
     if (!toggle.hidden) resize();
   });
-  void document.fonts.ready.then(measure);
   switchLanguage(document.querySelector<HTMLAnchorElement>('.language')!, () => {
     route.announce();
     measure();

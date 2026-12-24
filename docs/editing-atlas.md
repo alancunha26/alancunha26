@@ -28,7 +28,7 @@ Add the new role at the top of the employer's `roles` list and set the old role'
           pt-BR: Liderei a equipe mobile.
 ```
 
-The planet shows the newest title. The flight log and résumé show all roles.
+The planet shows the newest title. The flight log and résumé show all roles. If a company name is too long for the planet, add `shortName` next to `company`. The résumé keeps the full name. Set `website` to the employer's HTTPS address to link that name in both languages and PDFs.
 
 ## A new employer or project
 

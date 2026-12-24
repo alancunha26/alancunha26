@@ -31,6 +31,7 @@ for (const [read, [entry]] of [
 assert.throws(() => readProjects(stringify([{ ...projects[0], id: 'job-reserved' }])), /reserved/);
 assert.throws(() => readProjects(stringify([{ ...projects[0], summary: { en: 'Missing' } }])), /pt-BR/);
 assert.throws(() => readCareer(stringify([{ ...companies[0], roles: [] }])), /roles/);
+assert.throws(() => readCareer(stringify([{ ...companies[0], website: 'relative/path' }])), /website/);
 const badDate = { ...companies[0].roles[0], start: '2025-13' };
 assert.throws(() => readCareer(stringify([{ ...companies[0], roles: [badDate] }])), /start/);
 const promotion = (newer, older) => {
@@ -158,6 +159,14 @@ async function check(page, origin, locale, { jobs, work, title }) {
   await page.goto(origin + paths.resume[locale]);
   assert.equal(await page.locator('.entries article').count(), count * 2);
   assert.equal(await page.locator('.entries h4').first().innerText(), title[locale]);
+  assert.deepEqual(
+    await page
+      .locator('.entries')
+      .first()
+      .locator('h3 a')
+      .evaluateAll((links) => links.map((a) => [a.textContent, a.getAttribute('href')])),
+    jobs.filter((job) => job.website).map((job) => [job.company, job.website]),
+  );
   assert.equal(
     await page.locator('.entries h4').count(),
     jobs.reduce((sum, c) => sum + c.roles.length, 0),

@@ -42,6 +42,8 @@ const role = z
 const company = z.strictObject({
   id: slug,
   company: text,
+  shortName: text.optional(),
+  website: z.url({ protocol: /^https$/ }).optional(),
   about: localized,
   model: modelKey(planets),
   roles: z

@@ -11,6 +11,47 @@
 [hidden] {
   display: none !important;
 }
+html[data-loading] {
+  overflow: hidden;
+}
+html[data-loading] :is(#controls, main) {
+  visibility: hidden;
+  opacity: 0;
+}
+html[data-playing] :is(#controls, main) {
+  transition: opacity 0.4s ease-out;
+}
+.loading-rocket {
+  display: none;
+}
+[data-loading] .loading-rocket {
+  display: block;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 4rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-loading] .loading-rocket {
+    animation:
+      rocket-in 0.25s ease-out 0.45s backwards,
+      hover-rocket 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes rocket-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes hover-rocket {
+    from {
+      transform: translate(-6px, 8px);
+    }
+    to {
+      transform: translate(6px, -8px);
+    }
+  }
+}
 body {
   -webkit-user-select: none;
   user-select: none;
@@ -410,6 +451,9 @@ html:not([data-scene='ready']) .launch {
 html:not([data-scene='ready']) .copy {
   max-width: 36rem;
 }
+html:not([data-scene='ready']) #experience h2 {
+  font-size: clamp(1.8rem, 8vw, 4.5rem);
+}
 html:not([data-scene='ready']) .letter {
   position: relative;
   inset: auto;
@@ -692,7 +736,7 @@ html:not([data-scene='ready']) .view-all {
   left: -0.6em;
   rotate: -8deg;
 }
-html:is([data-area='arcade'], [data-area='space']) .stepper {
+html:is([data-area='arcade'], [data-area='picnic'], [data-area='space']) .stepper {
   display: flex;
   position: absolute;
   right: var(--gutter);
@@ -731,6 +775,13 @@ html:is([data-area='arcade'], [data-area='space']) .stepper {
 .manual::backdrop {
   background: #090621b5;
   backdrop-filter: blur(12px);
+}
+.log:has(.entry + .entry) {
+  width: min(91vw, 39rem);
+  padding: clamp(1.3rem, 3vw, 2.25rem);
+}
+.log .entry:last-child {
+  margin-bottom: 0;
 }
 .manual .badge {
   width: 6em;
@@ -779,6 +830,10 @@ html:is([data-area='arcade'], [data-area='space']) .stepper {
     inset 0 3px #ffffff85,
     0 3px var(--edge),
     0 5px var(--ink);
+}
+.letter .key .badge {
+  width: 1.8em;
+  margin-block: -0.36em;
 }
 .manual .key {
   margin: 1rem 0 0.4rem;
@@ -984,7 +1039,7 @@ html[data-area='space'] .route {
       #24044833 57% 63%,
       transparent 64%
     ),
-    var(--world);
+    linear-gradient(150deg, var(--world), var(--surface) 72%);
   box-shadow:
     inset -0.27rem -0.26rem #130e394d,
     0 0 0 2px #0b0c27;
@@ -1462,7 +1517,7 @@ html[data-area='space'] .route {
     font-size: clamp(0.68rem, 2.95vw, 0.93rem);
     padding: 0.5em 0.8em;
   }
-  html:is([data-area='arcade'], [data-area='space']) .stepper {
+  html:is([data-area='arcade'], [data-area='picnic'], [data-area='space']) .stepper {
     inset: auto 4vw max(1.6rem, 4.6svh);
     justify-content: space-between;
     pointer-events: none;
@@ -1470,6 +1525,9 @@ html[data-area='space'] .route {
   .stepper button {
     width: 2.64rem;
     height: 2.64rem;
+  }
+  html[data-area='picnic'] .stepper {
+    bottom: 57%;
   }
   html[data-area='space'] .stepper {
     display: none;
@@ -1804,7 +1862,7 @@ html[data-area='space'] .route {
     translate: -50%;
     font-size: 0.65rem;
   }
-  html:is([data-area='arcade'], [data-area='space']) .stepper {
+  html:is([data-area='arcade'], [data-area='picnic'], [data-area='space']) .stepper {
     inset: auto 2.6vw 4svh auto;
   }
   .stepper button {

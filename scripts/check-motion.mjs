@@ -93,7 +93,7 @@ const checkMotion = async (browser) => {
   const { projects, companies } = await page.locator('#scene').evaluate((el) => JSON.parse(el.dataset.itinerary));
   const jobs = companies.map((c) => 'job-' + c.id);
   const first = projects[0].id;
-  const stops = ['home', ...projects.map((p) => p.id), ...jobs, 'contact'];
+  const stops = ['home', ...projects.map((p) => p.id), 'contact', ...jobs];
   await page.mouse.move(720, 510);
   await page.mouse.down();
   await page.mouse.move(230, 310, { steps: 5 });
@@ -101,18 +101,37 @@ const checkMotion = async (browser) => {
   await at('home');
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).userSelect), 'none');
 
-  // A wheel burst advances once. Neither end of the itinerary wraps.
-  for (const dir of [1, -1]) {
-    const order = dir > 0 ? stops : stops.toReversed();
-    for (const stop of [order[0], ...order.slice(1), order.at(-1)]) {
-      await page.waitForTimeout(175);
-      const delta = stop === order[0] ? -dir : dir;
-      await page.evaluate((delta) => {
-        for (const step of [98, 71, 22, 4]) window.dispatchEvent(new WheelEvent('wheel', { deltaY: delta * step }));
-      }, delta);
-      await at(stop);
-    }
-  }
+  // A wheel burst advances once, including the return from the last job.
+  const wheel = async (dir, stop) => {
+    await page.waitForTimeout(175);
+    await page.evaluate((delta) => {
+      for (const step of [98, 71, 22, 4]) window.dispatchEvent(new WheelEvent('wheel', { deltaY: delta * step }));
+    }, dir);
+    await at(stop);
+  };
+  await wheel(-1, 'home');
+  for (const stop of stops.slice(1)) await wheel(1, stop);
+  await wheel(1, 'home');
+  await page.goBack();
+  await at(jobs.at(-1));
+  for (const stop of stops.slice(0, -1).reverse()) await wheel(-1, stop);
+  await page.keyboard.press('End');
+  await at(jobs.at(-1));
+  await page.locator('#next').click();
+  await at('home');
+  // A lagging tail is still the first gesture. A renewed push starts another.
+  await page.waitForTimeout(200);
+  const swipe = (deltas) =>
+    page.evaluate((deltas) => {
+      for (const deltaY of deltas) window.dispatchEvent(new WheelEvent('wheel', { deltaY }));
+    }, deltas);
+  await swipe([90, 78, 53, 25]);
+  await page.waitForTimeout(170);
+  await swipe([24, 20, 12]);
+  await at(first);
+  await swipe([90, 81, 73]);
+  await at(stops[2]);
+  await page.keyboard.press('Home');
   await page.locator('.career').click();
   await at(jobs[0]);
   assert.ok(!home.equals(await page.screenshot(view)), 'The observatory did not change on launch');
@@ -130,7 +149,7 @@ const checkMotion = async (browser) => {
   await page.keyboard.press('Escape');
   if (jobs.length > 1) {
     await page.keyboard.press('ArrowRight');
-    await at(jobs[second + 1] ?? 'contact');
+    await at(jobs[second + 1] ?? 'home');
     await page.goBack();
     await at(jobs[second]);
   }
@@ -152,8 +171,10 @@ const checkMotion = async (browser) => {
     }
     await page.locator('#next').click();
   }
+  await at('contact');
+  await page.locator('#next').click();
   await at(jobs[0]);
-  await page.locator('.mail').click();
+  await page.locator('#prev').click();
   await at('contact');
   await paused();
   await button.click();
@@ -219,7 +240,7 @@ const checkMotion = async (browser) => {
   await page.locator('html[lang="pt-BR"]').waitFor();
   await at(first);
   await page.keyboard.press('ArrowRight');
-  const following = projects[1]?.id ?? jobs[0];
+  const following = projects[1]?.id ?? 'contact';
   await at(following);
   await page.evaluate(() => history.go(-2));
   await page.locator('html[lang="en"]').waitFor();
@@ -303,7 +324,7 @@ const checkAtlas = async (browser, viewport, path) => {
     .evaluateAll((items) => items.map((a) => ({ href: a.hash, x: a.offsetLeft, y: a.offsetTop })));
   assert.deepEqual(
     links.map((a) => a.href),
-    ['#top', ...projects.map((id) => '#' + id), '#experience', '#contact'],
+    ['#top', ...projects.map((id) => '#' + id), '#contact', '#experience'],
   );
   for (const [i, link] of links.entries()) {
     const prev = links[i - 1];
@@ -335,6 +356,8 @@ const checkAtlas = async (browser, viewport, path) => {
     await page.locator('#' + projects[1] + ' h2').waitFor({ timeout: 3000 });
     await page.locator('.mail').click();
     const letter = page.locator('.letter');
+    const next = await page.locator('#next').boundingBox();
+    assert.ok(next.y + next.height < (await letter.boundingBox()).y, 'Contact arrows overlap the letter');
     if (await letter.evaluate((el) => el.scrollHeight === el.clientHeight)) {
       const box = await letter.boundingBox();
       for (let i = 0; i <= 6; i++) {
@@ -344,7 +367,7 @@ const checkAtlas = async (browser, viewport, path) => {
         });
       }
       await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      await page.locator('#experience.active h2:visible').waitFor({ timeout: 3000 });
+      await page.locator('#' + projects.at(-1) + ' h2').waitFor({ timeout: 3000 });
     }
     await touch.detach();
   }
@@ -422,6 +445,39 @@ const checkStudy = async (browser, viewport, path, study) => {
   await page.close();
 };
 
+const checkReload = async (browser) => {
+  const page = await browser.newPage({ viewport: { width: 1876, height: 954 } });
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.setDefaultTimeout(10000);
+  await page.goto(origin + '/#job-exon-sistemas');
+  await page.locator('#motion').waitFor();
+  const exon = page.locator('#job-exon-sistemas');
+  const id = await page.locator('[data-shot].active').getAttribute('data-shot');
+  const assets = Promise.withResolvers();
+  await page.route('**/cats.*.bin', async (route) => {
+    await assets.promise;
+    await route.continue();
+  });
+  const request = page.waitForRequest('**/cats.*.bin');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await request;
+  try {
+    assert.ok(await page.locator('.sky').isVisible(), 'The loading sky is missing');
+    assert.ok(await page.locator('main').isHidden(), 'The static layout appeared during reload');
+    assert.ok(await page.locator('#controls').isHidden(), 'The wrong controls appeared during reload');
+  } finally {
+    assets.resolve();
+  }
+  await page.locator('#motion').waitFor();
+  assert.equal(await page.locator('[data-shot].active').getAttribute('data-shot'), id);
+  assert.ok(await page.locator('.poster').isHidden());
+  if (await exon.count()) {
+    assert.equal(await exon.locator('h2').innerText(), 'Exon Sistemas');
+    assert.ok(await exon.locator('.copy').evaluate((el) => el.scrollHeight <= el.clientHeight));
+  }
+  await page.close();
+};
+
 const checkPoster = async (browser, javaScriptEnabled) => {
   const page = await browser.newPage({ viewport: phone, javaScriptEnabled });
   page.on('pageerror', (error) => errors.push(error.message));
@@ -451,6 +507,7 @@ try {
     args: ['--use-angle=gl-egl', '--ignore-gpu-blocklist', '--enable-gpu'],
   });
   await checkMotion(browser);
+  await checkReload(browser);
   await checkPoster(browser, true);
   await checkPoster(browser, false);
   for (const [viewport, path] of [

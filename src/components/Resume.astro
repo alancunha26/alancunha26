@@ -46,7 +46,7 @@ const readable = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace
             jobs.map((job) => (
               <article>
                 <h3>
-                  {job.company}
+                  {job.website ? <a href={job.website}>{job.company}</a> : job.company}
                   <span class="about">{job.about}</span>
                 </h3>
                 {job.roles.map((role) => (

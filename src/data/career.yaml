@@ -3,6 +3,7 @@
 - id: fullstack-labs
   model: fullstack-labs
   company: FullStack Labs
+  website: https://www.fullstack.com/
   about:
     en: Software consultancy
     pt-BR: Consultoria de software
@@ -23,6 +24,7 @@
 - id: simples-dental
   model: simples-dental
   company: Simples Dental
+  website: https://www.simplesdental.com/
   about:
     en: Software for dental clinics
     pt-BR: Software para clínicas odontológicas
@@ -43,6 +45,8 @@
 - id: exon-sistemas
   model: exon-sistemas
   company: Exon Sistemas e Consultoria
+  shortName: Exon Sistemas
+  website: https://www.exonsistemas.com.br/
   about:
     en: Warehouse management software
     pt-BR: Software de gestão de armazéns
@@ -63,6 +67,7 @@
 - id: organizze
   model: organizze
   company: Organizze
+  website: https://www.organizze.com.br/
   about:
     en: Personal finance app
     pt-BR: Aplicativo de finanças pessoais
@@ -99,6 +104,7 @@
 - id: drift-web
   model: drift-web
   company: Drift Web
+  website: https://driftweb.com.br/
   about:
     en: Web agency
     pt-BR: Agência web
