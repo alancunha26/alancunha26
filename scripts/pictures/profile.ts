@@ -8,7 +8,6 @@ import { shotFor } from '../../src/scene/journey';
 import { color } from '../../src/scene/palette';
 import { openPicture, setStage } from './scenes';
 import stargazers from './stargazers.webp?url';
-import loop from './stargazers.webm?url';
 
 const cream = '#fff4d7';
 const ink = '#15112f';
@@ -131,7 +130,7 @@ function fireflies(paint: CanvasRenderingContext2D, progress: number) {
   paint.shadowColor = color.yellow;
   paint.shadowBlur = 8;
   for (let i = 0; i < 22; i++) {
-    const x = random.between(505, 1610) + 27 * Math.sin(phase + i);
+    const x = random.between(660, 1610) + 27 * Math.sin(phase + i);
     const y = random.between(470, 590) - 21 * Math.cos(phase * 2 + i);
     paint.globalAlpha = 0.42 + 0.38 * Math.sin(phase * 3 + 5 * i);
     paint.beginPath();
@@ -144,31 +143,16 @@ function fireflies(paint: CanvasRenderingContext2D, progress: number) {
 export const openBanner = async () => {
   const { name, title, location } = getProfile('en').person;
   const scene = await loadImage(stargazers);
-  const video = document.createElement('video');
-  await new Promise<void>((resolve, reject) => {
-    video.onloadeddata = () => resolve();
-    video.onerror = () => reject(video.error);
-    video.src = loop;
-  });
   const { picture, paint } = await openPicture(scene.width, scene.height);
   const veil = paint.createLinearGradient(0, 0, 634, 0);
   veil.addColorStop(0, '#130d3955');
   veil.addColorStop(0.56, '#130d39fa');
   veil.addColorStop(0.86, '#180d40e5');
   veil.addColorStop(1, '#180d4000');
-  return async (progress?: number) => {
-    sky(paint, progress);
-    if (progress === undefined) {
-      paint.drawImage(scene, 0, 0);
-    } else {
-      await new Promise<void>((resolve, reject) => {
-        video.onseeked = () => resolve();
-        video.onerror = () => reject(video.error);
-        video.currentTime = video.duration * progress;
-      });
-      paint.drawImage(video, 0, 0, scene.width, scene.height);
-      fireflies(paint, progress);
-    }
+  return async (frame?: { progress: number; image: string }) => {
+    sky(paint, frame?.progress);
+    paint.drawImage(frame ? await loadImage(frame.image) : scene, 0, 0);
+    if (frame) fireflies(paint, frame.progress);
     paint.fillStyle = veil;
     paint.fillRect(0, 0, 634, 600);
     star(paint, 393, 52, 17, color.yellow);

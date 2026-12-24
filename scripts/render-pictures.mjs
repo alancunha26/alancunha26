@@ -1,6 +1,7 @@
 // Run: node scripts/render-pictures.mjs [previews] [stills] [atlas] [eclipse] [press] [cartridges] [banner]
 import { execFile } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -14,6 +15,21 @@ import { executablePath } from './chromium.mjs';
 const BANNER = { frames: 180, rate: 15 };
 const root = fileURLToPath(new URL('..', import.meta.url));
 const decode = (dataUrl) => Buffer.from(dataUrl.split(',')[1], 'base64');
+const frameName = (i) => String(i).padStart(3, '0') + '.png';
+
+async function renderLoop() {
+  const model = join(root, 'models/alan/stargazers.blend');
+  const hash = createHash('sha256').update(readFileSync(model)).digest('hex');
+  const directory = join(root, 'node_modules/.cache/stargazers', hash);
+  const files = Array.from({ length: BANNER.frames }, (_, i) => join(directory, frameName(i)));
+  if (!files.every((file) => existsSync(file))) {
+    mkdirSync(directory, { recursive: true });
+    await promisify(execFile)('uv', ['run', join(root, 'scripts/pictures/render-loop.py'), model, directory], {
+      maxBuffer: 16 * 1024 * 1024,
+    });
+  }
+  return files;
+}
 
 // Writing each image into public must not reload the other pages in the middle of a render.
 const server = await dev({ root, logLevel: 'error', server: { port: 0 }, vite: { server: { hmr: false, watch: null, ws: false } } });
@@ -106,6 +122,7 @@ const tasks = {
 
   /** Use the same shot for the wave and the reduced-motion still. */
   banner: async () => {
+    const layers = await renderLoop();
     const profile = await openScenes('profile');
     writeFileSync(join(root, 'readme/portrait.webp'), decode(await profile.evaluate((module) => module.portrait())));
     const draw = await profile.evaluateHandle((module) => module.openBanner());
@@ -113,24 +130,27 @@ const tasks = {
     try {
       writeFileSync(join(frames, 'still.png'), decode(await draw.evaluate((frame) => frame())));
       for (let i = 0; i < BANNER.frames; i++) {
-        const picture = await draw.evaluate((frame, progress) => frame(progress), (i + 0.5) / BANNER.frames);
-        writeFileSync(join(frames, String(i).padStart(3, '0') + '.png'), decode(picture));
+        const picture = await draw.evaluate((frame, data) => frame(data), {
+          progress: (i + 0.5) / BANNER.frames,
+          image: 'data:image/png;base64,' + readFileSync(layers[i], 'base64'),
+        });
+        writeFileSync(join(frames, frameName(i)), decode(picture));
       }
       await promisify(execFile)('ffmpeg', [
         '-y', '-loglevel', 'error', '-i', join(frames, 'still.png'),
         '-c:v', 'libwebp', '-quality', '90', join(root, 'readme/stargazers.webp'),
       ]);
       const keepTitleFromFirstFrame = [
-        'scale=1200:450:flags=lanczos,format=yuva420p,split[full][alpha]',
-        '[alpha]alphaextract,drawbox=w=422:h=ih:color=black:t=fill:enable=n,' +
-          'drawbox=w=462:y=170:h=92:color=black:t=fill:enable=n[mask]',
+        'format=yuva420p,split[full][alpha]',
+        '[alpha]alphaextract,drawbox=w=558:h=ih:color=black:t=fill:enable=n,' +
+          'drawbox=w=620:y=222:h=ih:color=black:t=fill:enable=n,' +
+          "gblur=sigma=2:steps=3,lut='clip((val-20)*255/231,0,255)'[mask]",
         '[full][mask]alphamerge',
       ].join(';');
       await promisify(execFile)('ffmpeg', [
         '-y', '-loglevel', 'error', '-framerate', String(BANNER.rate), '-i', join(frames, '%03d.png'),
-        '-vf', keepTitleFromFirstFrame,
-        '-c:v', 'libwebp', '-loop', '0',
-        '-quality', '76', '-compression_level', '5', join(root, 'readme/banner.webp'),
+        '-vf', keepTitleFromFirstFrame, '-c:v', 'libwebp', '-loop', '0',
+        '-quality', '92', '-compression_level', '5', join(root, 'readme/banner.webp'),
       ]);
     } finally {
       rmSync(frames, { recursive: true });
