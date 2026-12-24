@@ -1,5 +1,7 @@
+import type { World, Action } from '../data/models';
+import type { Solid } from './kit';
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
-import { unpackCats, type Cat } from './cats';
+import { unpackCats, type Cat, type Coat } from './cats';
 import catsFile from './cats.bin?url';
 import type { City } from './city';
 import CityWorker from './city.worker?worker';
@@ -7,7 +9,8 @@ import { DEGREE, RADIUS, type Site } from './globe';
 import { light, Outline, Shadow } from './ink';
 import { color } from './palette';
 import { Planet, toGeometry } from './planet';
-import { Orbit, type Flight } from './flight';
+import { Orbit } from './flight';
+import type { Flight } from './flight-path';
 import { Sky } from './sky';
 
 /** One camera position. The planet turns so that `site` faces the viewer. */
@@ -46,14 +49,16 @@ const MAX_PIXELS = 3_600_000;
 /** Ordinary screens get extra pixels too, because thin ink lines break up without them. */
 const SHARP = 1.5;
 
-const loadCity = () =>
-  new Promise<City>((resolve, reject) => {
+type Scenery = { city: City; worlds: Solid[] };
+const loadCity = (specs: World[]) =>
+  new Promise<Scenery>((resolve, reject) => {
     const worker = new CityWorker();
-    worker.onmessage = ({ data }: MessageEvent<City>) => {
+    worker.onmessage = ({ data }: MessageEvent<Scenery>) => {
       worker.terminate();
       resolve(data);
     };
-    worker.onerror = (event) => reject(new Error(event.message));
+    worker.onerror = (event) => { worker.terminate(); reject(new Error(event.message)); };
+    worker.postMessage(specs);
   });
 
 const loadCats = async () => {
@@ -84,16 +89,16 @@ export class Stage {
   }
 
   /** Throws when the browser has no WebGL 2, so the page can keep its picture. */
-  static async open(canvas: HTMLCanvasElement, preserve = false) {
+  static async open(canvas: HTMLCanvasElement, specs: World[], preserve = false) {
     const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: preserve });
     renderer.autoClear = false;
     renderer.setClearColor(0, 0);
-    const [city, cats] = await Promise.all([loadCity(), loadCats()]);
+    const [{ city, worlds }, cats] = await Promise.all([loadCity(specs), loadCats()]);
     return new Stage(
       renderer,
       new Planet(city, cats),
       new Sky(toGeometry(city.moon), toGeometry(city.saturn)),
-      new Orbit(city, cats),
+      new Orbit(city, cats, worlds, specs),
     );
   }
 
@@ -186,7 +191,7 @@ export class Stage {
     const span = center
       ? 7.35
       : narrow
-        ? Math.max(14.7, (6.75 * height) / width)
+        ? Math.max(16.1, (6.75 * height) / width)
         : Math.max(8.15, (11.7 * height) / width);
     const distance = span / (2 * Math.tan((FIELD * DEGREE) / 2));
     this.focus.set(0, 0, 0);
@@ -198,17 +203,19 @@ export class Stage {
       width,
       height,
       narrow || center ? 0 : -0.198 * width,
-      (narrow ? 0.212 : 0.061) * height,
+      (narrow ? 0.22 : 0.061) * height,
       width,
       height,
     );
     this.camera.updateMatrixWorld();
     this.planet.visible = this.sky.moon.visible = this.sky.saturn.visible = false;
     this.orbit.visible = true;
-    this.orbit.update(flight, time, this.pointer);
+    // At the far end of a flight the planet is six units behind the focus.
+    // Allow for the off-centre camera and the outermost moon on either side.
+    const exitDistance = 0.7 * span * (width / height) * (1 + 6 / distance) + 4.5;
+    const skyPosition = this.orbit.update(flight, time, this.pointer, exitDistance);
     for (const lamp of light.uLamps.value) lamp.set(0, 0, 0, 0);
-    const { from, to, progress } = flight;
-    this.sky.update(time, (from + (to - from) * progress) * 0.86, density);
+    this.sky.update(time, skyPosition * 0.86, density);
     this.outline.width = (narrow ? 1.34 : 1.82) * density;
     this.sky.visible = false;
     this.shadow.render(this.renderer, this.scene, this.focus, 5);
@@ -216,8 +223,8 @@ export class Stage {
     this.outline.render(this.renderer, this.scene, this.camera);
   }
 
-  activateProject(index: number, time: number) {
-    this.planet.activate(index, time);
+  activateProject(action: Action, time: number) {
+    this.planet.activate(action, time);
   }
 
   overAlan(pointer: { x: number; y: number }) {
@@ -228,8 +235,8 @@ export class Stage {
     this.planet.alan.wave(time);
   }
 
-  resident(index: number) {
-    const cat = this.planet.cats[index];
+  resident(coat?: Coat, picnic = false) {
+    const cat = this.planet.resident(coat, picnic);
     if (!cat?.visible || !this.faces(cat)) return;
     const point = cat.head.getWorldPosition(new Vector3()).project(this.camera);
     return { cat, x: (point.x + 1) * this.size.width / 2, y: (1 - point.y) * this.size.height / 2 };

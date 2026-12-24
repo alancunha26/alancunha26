@@ -1,5 +1,5 @@
 ---
-import { getProfile, groupRoles } from '../data/profile';
+import { getProfile } from '../data/profile';
 import { getMeta } from '../i18n/meta';
 import { paths, resumePdf, type Locale } from '../i18n/routes';
 import { getUi } from '../i18n/ui';
@@ -12,8 +12,7 @@ interface Props {
 }
 
 const { locale } = Astro.props;
-const { education, person, projects, roles, skills } = getProfile(locale);
-const jobs = groupRoles(roles);
+const { education, person, projects, companies: jobs, skills } = getProfile(locale);
 const ui = getUi(locale);
 
 const readable = (url: string) => url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, '');

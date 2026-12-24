@@ -1,4 +1,5 @@
 ---
+import { scenes } from '../data/models';
 import { getProfile } from '../data/profile';
 import { type Locale } from '../i18n/routes';
 import { getUi } from '../i18n/ui';
@@ -12,7 +13,7 @@ const ui = getUi(locale);
 const { projects } = getProfile(locale);
 const stops = [
   { id: 'home', label: ui.observatory, href: '#top' },
-  ...projects.map(({ id, name }) => ({ id, label: name, href: '#' + id })),
+  ...projects.map(({ id, name, model }) => ({ id: scenes[model].shot, label: name, href: '#' + id })),
   { id: 'orbit', label: ui.flight, href: '#experience' },
   { id: 'contact', label: ui.contact, href: '#contact' },
 ];
@@ -23,7 +24,7 @@ const stops = [
     ×
   </button>
   <h2 id="atlas-title">{ui.mapTitle}</h2>
-  <nav>
+  <nav class:list={[stops.length === 6 && 'classic']}>
     <svg viewBox="0 0 890 420" preserveAspectRatio="none" aria-hidden="true">
       <path
         d="M105 96 Q288 262 421 107 T774 96 C980 285 644 174 685 318 Q570 429 458 325 T113 328"
@@ -35,7 +36,7 @@ const stops = [
       />
     </svg>
     {stops.map(({ id, href, label }, i) => (
-      <a href={href} style={`--lean:${[4, -5, 3, -4, 4, -4][i]}deg`}>
+      <a href={href} style={`--lean:${[4, -5, 3, -4, 4, -4][i % 6]}deg`}>
         <img src={`/map-${id}.webp`} alt="" width="128" height="96" loading="lazy" />
         <strong>{label}</strong>
       </a>
@@ -107,10 +108,17 @@ const stops = [
   nav {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1.4rem;
     margin-block: 1.6rem;
     align-items: center;
+  }
+  nav:not(.classic) svg {
+    display: none;
+  }
+  nav strong {
+    overflow-wrap: anywhere;
+    max-width: 100%;
   }
   nav svg {
     position: absolute;
@@ -137,10 +145,10 @@ const stops = [
     border-radius: 22% 42% 28% 36%;
     box-shadow: 0 4px #231938;
   }
-  nav a:nth-last-child(3) {
+  nav.classic a:nth-last-child(3) {
     grid-area: 2/3;
   }
-  nav a:last-child {
+  nav.classic a:last-child {
     grid-area: 2/1;
   }
   nav a:hover,
@@ -190,11 +198,11 @@ const stops = [
   }
   @media (max-width: 620px) {
     nav {
-      grid-template-columns: repeat(2, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 1rem 0.6rem;
     }
-    nav a:nth-last-child(3),
-    nav a:last-child {
+    nav.classic a:nth-last-child(3),
+    nav.classic a:last-child {
       grid-area: auto;
     }
     nav svg {

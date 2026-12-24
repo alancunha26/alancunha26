@@ -1,5 +1,6 @@
 ---
-import { getProfile, groupRoles } from '../data/profile';
+import { numberLabel } from '../data/models';
+import { getProfile } from '../data/profile';
 import { paths, otherLocale, type Locale } from '../i18n/routes';
 import { getUi } from '../i18n/ui';
 import Icon from './Icon.astro';
@@ -10,10 +11,11 @@ interface Props {
   locale: Locale;
 }
 const { locale } = Astro.props;
-const { person, projects, roles } = getProfile(locale);
+const { person, projects, companies } = getProfile(locale);
 const ui = getUi(locale);
 const pt = locale === 'pt-BR';
 const other = otherLocale(locale);
+const [first, ...family] = person.name.split(' ');
 ---
 
 <Study locale={locale} name="Eclipse">
@@ -54,8 +56,9 @@ const other = otherLocale(locale);
           <i /> {person.title}
         </p>
         <h1>
-          Alan <br />
-          Cunha<span>.</span>
+          {first} <br />
+          {family.join(' ')}
+          <span>.</span>
         </h1>
         <p>{person.intro}</p>
       </div>
@@ -71,12 +74,12 @@ const other = otherLocale(locale);
         <section data-flight={i + 1} id={id}>
           <div>
             <p class="label">
-              0{i + 1} / 03 &nbsp; ✧ &nbsp; {ui.projects}
+              {numberLabel(i + 1)} / {numberLabel(projects.length)} &nbsp; ✧ &nbsp; {ui.projects}
             </p>
             <h2>{name}</h2>
             <p>{summary}</p>
             <details>
-              <summary>{pt ? 'Como funciona' : 'How it works'}</summary>
+              <summary>{ui.more}</summary>
               <p>{detail}</p>
             </details>
             <p class="stack">{stack.join(' · ')}</p>
@@ -89,12 +92,12 @@ const other = otherLocale(locale);
         </section>
       ))}
     </div>
-    <section data-flight="4" id="experience">
+    <section data-flight={projects.length + 1} id="experience">
       <div>
         <p class="label">
           <i /> {ui.experience}
         </p>
-        {groupRoles(roles).map(({ company, roles }) => (
+        {companies.map(({ company, roles }) => (
           <details name="company">
             <summary>
               <span>{roles[0]?.start.slice(0, 4)}</span>
@@ -114,7 +117,7 @@ const other = otherLocale(locale);
         </a>
       </div>
     </section>
-    <section data-flight="5" id="contact">
+    <section data-flight={projects.length + 2} id="contact">
       <figure>
         <Felis />
         <figcaption>{ui.felis}</figcaption>

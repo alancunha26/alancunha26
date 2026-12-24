@@ -1,3 +1,4 @@
+import type { World } from '../data/models';
 import { Shape } from 'three';
 import { FLOOR, type Spot } from './globe';
 import type { Dice } from './dice';
@@ -485,7 +486,16 @@ const studio = (kit: Kit, dice: Dice) => {
   });
 };
 
-/** One tram stop for each company, newest first. The building behind it shows what the company does. */
+/** Each career planet has its own building. The order comes from career.yaml. */
+export const landmarks: Record<World, (kit: Kit, dice: Dice) => void> = {
+  'fullstack-labs': layers,
+  'simples-dental': clinic,
+  'exon-sistemas': warehouse,
+  organizze: bank,
+  'drift-web': studio,
+};
+
+/** The tram stops are fixed scenery on the home planet. */
 export const stops: { icon: Icon; tone: string; building: (kit: Kit, dice: Dice) => void }[] = [
   { icon: 'star', tone: color.violet, building: layers },
   { icon: 'tooth', tone: color.mint, building: clinic },

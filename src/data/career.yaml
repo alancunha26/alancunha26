@@ -1,0 +1,109 @@
+# Keep id and model stable. New entries need their own 3D model in models.ts.
+# List employers and their roles newest first. Promotions share a planet.
+- id: fullstack-labs
+  model: fullstack-labs
+  company: FullStack Labs
+  about:
+    en: Software consultancy
+    pt-BR: Consultoria de software
+  roles:
+    - title:
+        en: Senior Software Engineer
+        pt-BR: Engenheiro de Software Sênior
+      start: "2025"
+      end: present
+      highlights: []
+
+- id: simples-dental
+  model: simples-dental
+  company: Simples Dental
+  about:
+    en: Software for dental clinics
+    pt-BR: Software para clínicas odontológicas
+  roles:
+    - title:
+        en: Senior Front-end Developer
+        pt-BR: Desenvolvedor Front-end Sênior
+      start: 2022-07
+      end: 2025-02
+      highlights:
+        - en: Migrated the main application from AngularJS to Angular.
+          pt-BR: Migrei a aplicação principal de AngularJS para Angular.
+        - en: Built features in Angular and React on top of REST APIs.
+          pt-BR: Desenvolvi funcionalidades em Angular e React integradas a APIs REST.
+        - en: Designed and built promotional pages for sales campaigns.
+          pt-BR: Projetei e desenvolvi páginas promocionais para campanhas de vendas.
+
+- id: exon-sistemas
+  model: exon-sistemas
+  company: Exon Sistemas
+  about:
+    en: Warehouse management software
+    pt-BR: Software de gestão de armazéns
+  roles:
+    - title:
+        en: Senior Full-stack Developer
+        pt-BR: Desenvolvedor Full-stack Sênior
+      start: 2021-10
+      end: 2022-06
+      highlights:
+        - en: Built features for Exon WMS and REST APIs for other developers to use.
+          pt-BR: Desenvolvi funcionalidades para o Exon WMS e APIs REST para uso de outros desenvolvedores.
+        - en: Automated releases with CircleCI and GitHub Actions.
+          pt-BR: Automatizei os releases com CircleCI e GitHub Actions.
+        - en: Trained and supported junior developers.
+          pt-BR: Treinei e apoiei desenvolvedores juniores.
+
+- id: organizze
+  model: organizze
+  company: Organizze
+  about:
+    en: Personal finance app
+    pt-BR: Aplicativo de finanças pessoais
+  roles:
+    - title:
+        en: Full-stack Developer
+        pt-BR: Desenvolvedor Full-stack
+      start: 2021-06
+      end: 2022-06
+      highlights:
+        - en: Built features in Ruby on Rails and AngularJS.
+          pt-BR: Desenvolvi funcionalidades em Ruby on Rails e AngularJS.
+        - en: Started the move of the iOS app to Flutter.
+          pt-BR: Iniciei a migração do aplicativo iOS para Flutter.
+    - title:
+        en: iOS Lead Developer
+        pt-BR: Desenvolvedor iOS Líder
+      start: 2019-02
+      end: 2021-06
+      highlights:
+        - en: Built features for the iOS app and managed it in App Store Connect.
+          pt-BR: Desenvolvi funcionalidades para o aplicativo iOS e o gerenciei no App Store Connect.
+        - en: Trained and led new mobile developers.
+          pt-BR: Treinei e liderei novos desenvolvedores mobile.
+    - title:
+        en: Front-end Developer
+        pt-BR: Desenvolvedor Front-end
+      start: 2018-06
+      end: 2019-02
+      highlights:
+        - en: Built the web app in AngularJS and helped move it to React.
+          pt-BR: Desenvolvi a aplicação web em AngularJS e ajudei a migrá-la para React.
+
+- id: drift-web
+  model: drift-web
+  company: Drift Web
+  about:
+    en: Web agency
+    pt-BR: Agência web
+  roles:
+    - title:
+        en: Junior Full-stack Developer
+        pt-BR: Desenvolvedor Full-stack Júnior
+      start: 2018-02
+      end: 2018-06
+      highlights:
+        - en: Built WordPress sites, online stores and React Native apps.
+          pt-BR: Desenvolvi sites em WordPress, lojas virtuais e aplicativos em React Native.
+        - en: Connected them to REST and SOAP APIs.
+          pt-BR: Integrei esses projetos a APIs REST e SOAP.

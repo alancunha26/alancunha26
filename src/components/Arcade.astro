@@ -1,5 +1,7 @@
 ---
 import type { Project } from '../data/profile';
+import { scenes, numberLabel } from '../data/models';
+import IndexMenu from './IndexMenu.astro';
 import type { Ui } from '../i18n/ui';
 import Badge from './Badge.astro';
 import Icon from './Icon.astro';
@@ -8,14 +10,22 @@ interface Props {
   ui: Ui;
 }
 const { projects, ui } = Astro.props;
+const size = 3;
+const actions = { party: ui.party, desk: ui.palette, library: ui.roll };
+const palette = (model: Project['model']) => ({ '--dot': scenes[model].dot, '--shade': scenes[model].shade });
 ---
 
 <section id="projects" data-area="arcade">
-  {projects.map(({ id, name, summary, stack, link, detail }, i) => (
-    <article data-shot={id} id={id}>
+  {projects.map(({ id, name, summary, stack, link, detail, model }, i) => (
+    <article data-template={scenes[model].action} style={palette(model)} data-shot={id} id={id}>
       <div class="copy">
         <div class="kicker">
-          <span>0{i + 1}</span> {ui.projects} <i></i>
+          <span>{numberLabel(i + 1)}</span> {ui.projects} <i></i>
+          {projects.length > size && (
+            <button class="view-all" popovertarget="projects-index">
+              {ui.viewAll} {projects.length} ▾
+            </button>
+          )}
         </div>
         <h2>{name}</h2>
         <p class="lead">{summary}</p>
@@ -30,15 +40,15 @@ const { projects, ui } = Astro.props;
           </button>
         </div>
       </div>
-      <button class="toy" data-toy={id} aria-pressed={id === 'dotfiles' ? 'false' : undefined}>
-        <Badge name={id} />
-        {[ui.party, ui.palette, ui.roll][i]}
+      <button class="toy" data-toy={id} aria-pressed={scenes[model].action === 'desk' ? 'false' : undefined}>
+        <Badge name={scenes[model].badge} />
+        {actions[scenes[model].action]}
       </button>
       <div class="manual" id={'manual-' + id} popover="auto" role="dialog" aria-labelledby={'label-' + id}>
         <button popovertarget={'manual-' + id} popovertargetaction="hide" class="close" aria-label={ui.close}>
           ×
         </button>
-        <Badge name={id} />
+        <Badge name={scenes[model].badge} />
         <h3 id={'label-' + id}>{name}</h3>
         <p>{detail}</p>
         <ul>
@@ -55,15 +65,28 @@ const { projects, ui } = Astro.props;
       </div>
     </article>
   ))}
-  <nav class="rack" aria-label={ui.projectSelect}>
+  {projects.length > size && (
+    <IndexMenu
+      id="projects-index"
+      ui={ui}
+      title={ui.projectSelect}
+      entries={projects.map(({ id, name, model }) => ({
+        id,
+        label: name,
+        badge: scenes[model].badge,
+        tone: scenes[model].dot,
+      }))}
+    />
+  )}
+  <nav class="rack" data-window={size} aria-label={ui.projectSelect}>
     <div class="rack-label">{ui.projectSelect}</div>
-    {projects.map(({ id, name }, i) => (
-      <a class="cart" data-choice={id} href={'#' + id} aria-label={name}>
+    {projects.map(({ id, name, model }, i) => (
+      <a class="cart" style={palette(model)} data-choice={id} href={'#' + id} aria-label={name}>
         <span class="plastic">
           <i></i>
-          <b>0{i + 1}</b>
+          <b>{numberLabel(i + 1)}</b>
           <span class="sticker">
-            <Badge name={id} />
+            <Badge name={scenes[model].badge} />
           </span>
         </span>
       </a>

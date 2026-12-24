@@ -2,7 +2,8 @@ import { Shape } from 'three';
 import { dice } from './dice';
 import { Kit } from './kit';
 import { color } from './palette';
-import { stops } from './places';
+import { planets, type World } from '../data/models';
+import { landmarks } from './places';
 import { icons, sakura, house, lamp, bush } from './props';
 
 const red = '#f64958';
@@ -125,18 +126,11 @@ export function jet() {
   return k.build();
 }
 
-const stone = [
-  ['#8972d8', '#c7adff', '#66549f'],
-  ['#319f9d', '#98f9df', '#40769c'],
-  ['#5180cd', '#8bddff', '#4347a0'],
-  ['#e98849', '#ffd083', '#b95e59'],
-  ['#ce5d97', '#ffb4cd', '#854084'],
-] as const;
-
-export function smallWorld(index: number) {
+export function smallWorld(model: World) {
   const k = new Kit();
-  const random = dice(3241 + index);
-  const [soil, light, shadow] = stone[index]!;
+  const spec = planets[model];
+  const random = dice(spec.seed);
+  const [soil, light, shadow] = spec.colors;
   const radius = 1.66;
   k.ball(radius, soil, { part: 47 }, 64);
   for (let i = 0; i < 64; i++) {
@@ -150,7 +144,7 @@ export function smallWorld(index: number) {
     k.drum(0.84, 0.38, shadow, { at: [0, -0.3, 0] });
     k.drum(0.87, 0.08, light, { at: [0, 0.08, 0] });
     k.drum(0.81, 0.032, '#30335b', { at: [0, 0.16, 0] });
-    k.within({ at: [0, 0.18, 0], size: 0.625 }, () => stops[index]!.building(k, random));
+    k.within({ at: [0, 0.18, 0], size: 0.625 }, () => landmarks[model](k, random));
     for (let i = 0; i < 18; i++)
       k.ball(
         0.031,
@@ -164,7 +158,7 @@ export function smallWorld(index: number) {
     k.within({ turn: [0, 0, a] }, () => {
       k.within({ at: [0, radius - 0.034, 0] }, () => {
         if (i === 0 || i === 12 || i === 5 || i === 7) {
-          if (index === 4 || index === 1 || i === 0) sakura(k, random, random.between(0.64, 0.94));
+          if (spec.trees || i === 0) sakura(k, random, random.between(0.64, 0.94));
           else {
             k.drum(0.16, 0.28, shadow, {});
             k.dome(0.2, light, { at: [0, 0.26, 0] });
@@ -177,13 +171,13 @@ export function smallWorld(index: number) {
             house(k, random, { floors: random.pick([1, 2]), roof: shadow, wall: light }),
           );
         } else {
-          if (index === 3 || index === 0) k.within({ size: 0.4 }, () => lamp(k, 1.18, gold));
+          if (spec.lamps) k.within({ size: 0.4 }, () => lamp(k, 1.18, gold));
           else bush(k, random, 0.17);
         }
       });
     });
   }
-  if (index % 2 === 0)
+  if (spec.rings)
     k.within({ turn: [0.23, 0, 0.57] }, () => {
       for (const [r, w] of [
         [2.33, 0.035],
@@ -195,7 +189,7 @@ export function smallWorld(index: number) {
             [r, 0],
             [r + w, 0],
           ],
-          index ? light : gold,
+          spec.goldRing ? gold : light,
           { glow: 1 },
           96,
         );

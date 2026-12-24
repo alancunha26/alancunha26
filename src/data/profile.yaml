@@ -1,0 +1,56 @@
+# Name, introduction, contact and resume details. Only add public information.
+person:
+  name: Alan Cunha
+  title:
+    en: Senior software engineer
+    pt-BR: Engenheiro de software sênior
+  region: Santa Catarina
+  country:
+    en: Brazil
+    pt-BR: Brasil
+  intro:
+    en: I have built web and mobile apps for a living since 2018. After hours it's multiplayer games and tools.
+    pt-BR: Trabalho com desenvolvimento web e mobile desde 2018. Nas horas vagas, crio jogos multiplayer e ferramentas.
+  email: alan@alancunha.com
+  github: https://github.com/alancunha26
+  linkedin: https://www.linkedin.com/in/alancunha26/
+
+education:
+  school: CEDUP Abílio Paulo
+  degree:
+    en: Technical degree in Information Technology
+    pt-BR: Curso técnico em Tecnologia da Informação
+  year: "2017"
+
+skills:
+  - group: Web
+    names:
+      - TypeScript
+      - JavaScript
+      - React
+      - Angular
+      - HTML
+      - CSS
+  - group:
+      en: Server
+      pt-BR: Servidor
+    names:
+      - Node.js
+      - Ruby on Rails
+      - PHP
+      - SQL
+      - en: REST APIs
+        pt-BR: APIs REST
+  - group: Mobile
+    names:
+      - React Native
+      - iOS
+      - Xcode
+  - group:
+      en: Tools
+      pt-BR: Ferramentas
+    names:
+      - Git
+      - GitHub Actions
+      - CircleCI
+      - Linux

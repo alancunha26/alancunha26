@@ -8,6 +8,7 @@
     "preview": "astro preview",
     "check": "node scripts/check-site.mjs",
     "check:motion": "node scripts/check-motion.mjs",
+    "check:catalog": "node scripts/check-catalog.mjs",
     "pdf": "node scripts/resume-pdf.mjs",
     "cats": "node scripts/build-cats.ts",
     "pictures": "node scripts/render-pictures.mjs",
@@ -24,7 +25,9 @@
     "@fontsource/anton": "^5.3.1",
     "@fontsource/dela-gothic-one": "5.3.1",
     "astro": "7.5.2",
-    "three": "0.188.0"
+    "three": "0.188.0",
+    "yaml": "2.9.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

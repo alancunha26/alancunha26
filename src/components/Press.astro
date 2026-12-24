@@ -1,5 +1,6 @@
 ---
-import { getProfile, groupRoles } from '../data/profile';
+import { scenes, numberLabel } from '../data/models';
+import { getProfile } from '../data/profile';
 import { paths, otherLocale, type Locale } from '../i18n/routes';
 import { getUi } from '../i18n/ui';
 import Icon from './Icon.astro';
@@ -9,10 +10,11 @@ interface Props {
   locale: Locale;
 }
 const { locale } = Astro.props;
-const { person, projects, roles } = getProfile(locale);
+const { person, projects, companies } = getProfile(locale);
 const ui = getUi(locale);
 const pt = locale === 'pt-BR';
 const other = otherLocale(locale);
+const [first, ...family] = person.name.split(' ');
 ---
 
 <Study locale={locale} name="Cat Press">
@@ -37,7 +39,7 @@ const other = otherLocale(locale);
   <main>
     <section class="cover">
       <h1>
-        <span>Alan</span> <span>Cunha</span>
+        <span>{first}</span> <span>{family.join(' ')}</span>
       </h1>
       <div class="intro">
         <h2>{person.title}</h2>
@@ -46,7 +48,7 @@ const other = otherLocale(locale);
           {ui.readResume} <Icon name="outbound" />
         </a>
       </div>
-      <button class="portrait" aria-label={pt ? 'Próximo gato' : 'Next cat'}>
+      <button class="portrait" aria-label={ui.nextCat}>
         <svg viewBox="0 0 560 560" aria-hidden="true">
           <circle fill="#ff512a" r="227" cx="285" cy="311" />
           <g
@@ -69,19 +71,28 @@ const other = otherLocale(locale);
       </button>
       <div class="index">
         <span aria-live="polite">
-          {pt ? 'Meus gatos' : 'My cats'} <b>01</b> / 04
+          {ui.myCats} <b>01</b> / 04
         </span>
         <div>
-          <button id="previous" aria-label={pt ? 'Gato anterior' : 'Previous cat'}>
+          <button id="previous" aria-label={ui.previousCat}>
             <Icon name="arrow" />
           </button>
-          <button id="next" aria-label={pt ? 'Próximo retrato' : 'Next portrait'}>
+          <button id="next" aria-label={ui.nextPortrait}>
             <Icon name="arrow" />
           </button>
         </div>
       </div>
     </section>
 
+    <style
+      is:inline
+      set:html={projects
+        .map(
+          ({ id }, i) =>
+            `#projects:has(#${id}[open]) figure:nth-child(${i + 1}) { z-index: 1; rotate: 2deg; translate: -1rem 0.5rem; }`,
+        )
+        .join('')}
+    />
     <section id="projects">
       <h2 class="chapter">
         <span>01</span> {ui.projects}
@@ -106,13 +117,13 @@ const other = otherLocale(locale);
           ))}
         </div>
         <div class="prints" aria-hidden="true">
-          {projects.map(({ id, name }, i) => (
+          {projects.map(({ model, name }, i) => (
             <figure>
-              <small>AC　　✳　　0{i + 1}</small>
+              <small>AC　　✳　　{numberLabel(i + 1)}</small>
               <strong>{name}</strong>
-              <img src={`/map-${id}.webp`} alt="" width="640" height="480" loading="lazy" />
+              <img src={`/map-${scenes[model].shot}.webp`} alt="" width="640" height="480" loading="lazy" />
               <figcaption>
-                ALAN CUNHA <span>✷</span> BRASIL
+                {person.name.toUpperCase()} <span>✷</span> BRASIL
               </figcaption>
             </figure>
           ))}
@@ -125,7 +136,7 @@ const other = otherLocale(locale);
         <span>02</span> {ui.experience}
         <Icon name="down" />
       </h2>
-      {groupRoles(roles).map(({ company, roles }) => (
+      {companies.map(({ company, roles }) => (
         <details name="history">
           <summary>
             <time>{roles[0]?.start.slice(0, 4)}</time>
@@ -486,18 +497,15 @@ const other = otherLocale(locale);
     border: 2px solid;
     box-shadow: 3px 4px 0 #14140f;
   }
-  figure:nth-child(2) {
+  figure:nth-child(3n + 2) {
     rotate: 8deg;
     background: #abdcff;
   }
-  figure:nth-child(3) {
+  figure:nth-child(3n) {
     rotate: -1deg;
     background: #fdce51;
   }
-  #projects:not(:has(details[open])) figure:first-child,
-  #projects:has(#sloparty[open]) figure:first-child,
-  #projects:has(#dotfiles[open]) figure:nth-child(2),
-  #projects:has(#importers[open]) figure:nth-child(3) {
+  #projects:not(:has(details[open])) figure:first-child {
     z-index: 1;
     rotate: 2deg;
     translate: -1rem 0.5rem;
@@ -567,7 +575,9 @@ const other = otherLocale(locale);
   }
   header:has(#pause[aria-pressed='false']) + main {
     figure {
-      transition: rotate 0.5s, translate 0.5s;
+      transition:
+        rotate 0.5s,
+        translate 0.5s;
     }
     details summary span {
       transition: rotate 0.24s;

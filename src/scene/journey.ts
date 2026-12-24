@@ -1,9 +1,11 @@
+import type { scenes, SceneName } from '../data/models';
 import { sites, stopLongitude } from './globe';
 import type { Clearing, Shot } from './stage';
 
 const close = { tilt: 31, bank: 0, frame: 6.5, lift: 1, closeness: 1, follow: 0 };
 
-const shots: Record<string, Shot> = {
+type ProjectShot = (typeof scenes)[SceneName]['shot'];
+const shots: Record<ProjectShot | 'home' | 'contact', Shot> = {
   home: {
     ...sites.observatory,
     lon: -10,
@@ -23,8 +25,7 @@ const shots: Record<string, Shot> = {
 };
 
 export const shotFor = (name: string): Shot => {
-  const shot = shots[name];
-  if (shot) return shot;
+  if (Object.hasOwn(shots, name)) return shots[name as keyof typeof shots];
   const stop = /^stop-(\d+)$/.exec(name);
   if (!stop) throw new Error(`Unknown shot: ${name}`);
   return { ...close, lat: 9, lon: stopLongitude(Number(stop[1])), frame: 5.9, lift: 0.9, follow: 1 };

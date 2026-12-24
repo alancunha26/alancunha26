@@ -1,6 +1,6 @@
 // Runs in a browser page that scripts/render-pictures.mjs opens on the development server.
 import { PerspectiveCamera, Scene, Vector3, WebGLRenderer } from 'three';
-import { getProfile } from '../../src/data/profile';
+import { getProfile, itinerary } from '../../src/data/profile';
 import { Cat, unpackCats, type Coat } from '../../src/scene/cats';
 import catsFile from '../../src/scene/cats.bin?url';
 import { sites } from '../../src/scene/globe';
@@ -13,7 +13,7 @@ const picnic = { ...shotFor('contact'), ...sites.picnic, tilt: 27, frame: 5.4, l
 
 const setStage = async (width: number, height: number, density: number, clearing: Clearing) => {
   const canvas = document.createElement('canvas');
-  const stage = await Stage.open(canvas, true);
+  const stage = await Stage.open(canvas, itinerary.companies.map(c => c.model), true);
   stage.clear(clearing);
   stage.resize(width, height, density);
   return { canvas, stage };

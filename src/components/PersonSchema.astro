@@ -8,7 +8,7 @@ interface Props {
 }
 
 const { locale, page } = Astro.props;
-const { education, person, roles, skills } = getProfile(locale);
+const { education, person, companies, skills } = getProfile(locale);
 
 const schema = {
   '@context': 'https://schema.org',
@@ -25,9 +25,9 @@ const schema = {
     sameAs: [person.github, person.linkedin],
     knowsAbout: Object.values(skills).flat(),
     alumniOf: { '@type': 'EducationalOrganization', name: education.school },
-    worksFor: roles
-      .filter((role) => role.end === 'present')
-      .map((role) => ({ '@type': 'Organization', name: role.company })),
+    worksFor: companies
+      .filter(({ roles }) => roles.some((role) => role.end === 'present'))
+      .map(({ company }) => ({ '@type': 'Organization', name: company })),
   },
 };
 ---

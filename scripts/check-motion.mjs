@@ -3,8 +3,26 @@ import { fileURLToPath } from 'node:url';
 import { preview } from 'astro';
 import { chromium } from 'playwright-core';
 import { paths } from '../src/i18n/routes.ts';
+import { FlightPath } from '../src/scene/flight-path.ts';
 import { executablePath } from './chromium.mjs';
 
+function checkReversal() {
+  const path = new FlightPath();
+  const pose = (from, to, progress) => path.advance({ from, to, progress, turn: 0 }).pose;
+  const mid = pose(0, 1, 0.5);
+  assert.deepEqual(pose(1, 0, 0), mid, 'Reversing reset the rocket or the stars');
+  const turn = pose(1, 0, 0.01);
+  for (const key of ['arc', 'height', 'bank', 'boost', 'sky']) {
+    assert.ok(Math.abs(turn[key] - mid[key]) < 0.01, `A reversal caused a jump in ${key}`);
+  }
+  const interrupted = pose(1, 0, 0.4);
+  assert.deepEqual(pose(0, 2, 0), interrupted, 'Changing destination mid-turn reset the flight');
+  assert.equal(pose(0, 2, 1).sky, 2);
+  const launch = pose(-1, 0, 0.25);
+  assert.deepEqual(pose(0, 1, 0), launch, 'Changing destination during launch reset the flight');
+}
+
+checkReversal();
 const root = fileURLToPath(new URL('..', import.meta.url));
 const app = await preview({ root, logLevel: 'warn', server: { host: '127.0.0.1', port: 0 } });
 const origin = `http://127.0.0.1:${app.port}`;
@@ -38,7 +56,7 @@ const checkMotion = async (browser) => {
   page.on('pageerror', (error) => errors.push(error.message));
   page.setDefaultTimeout(6500);
   await page.goto(origin + paths.home.en);
-  const button = page.getByRole('button', { name: 'Pause animation' });
+  const button = page.locator('#motion');
   await button.waitFor({ timeout: 15000 });
   const paused = async () =>
     assert.deepEqual(await watchPlayback(page), { draws: 0, animations: 0 }, 'The scene kept playing');
@@ -50,43 +68,48 @@ const checkMotion = async (browser) => {
   await paused();
   const view = { clip: { x: 780, y: 100, width: 480, height: 550 } };
   const home = await page.screenshot(view);
+  const { projects, companies } = await page.locator('#scene').evaluate((el) => JSON.parse(el.dataset.itinerary));
+  const jobs = companies.map((c) => 'job-' + c.id);
+  const first = projects[0].id;
   await page.locator('.career').click();
-  await at('stop-0');
+  await at(jobs[0]);
   assert.ok(!home.equals(await page.screenshot(view)), 'The observatory did not change on launch');
   assert.equal(await page.locator('.rack').isVisible(), false);
-  assert.equal(await page.locator('.route a').count(), 5);
-  await page.locator('[data-choice=stop-1]').click();
-  await at('stop-1');
-  await page.locator('.copy [popovertarget=log-1]').click();
+  assert.equal(await page.locator('.route a:visible').count(), Math.min(5, jobs.length));
+  const second = jobs.length > 1 ? 1 : 0;
+  await page.locator('.route a').nth(second).click();
+  await at(jobs[second]);
+  await page.locator('.active > .copy [popovertarget^="log-"]').click();
   await page.keyboard.press('ArrowRight');
-  await at('stop-1');
-  assert.ok(await page.locator('#log-1 .entry').first().isVisible());
-  assert.equal(await page.locator('#log-1 a').getAttribute('href'), paths.resume.en);
+  await at(jobs[second]);
+  assert.ok(await page.locator('.log:popover-open .entry').first().isVisible());
+  assert.equal(await page.locator('.log:popover-open a').getAttribute('href'), paths.resume.en);
   await page.keyboard.press('Escape');
-  await page.keyboard.press('ArrowRight');
-  await at('stop-2');
-  await page.goBack();
-  await at('stop-1');
+  if (jobs.length > 1) {
+    await page.keyboard.press('ArrowRight');
+    await at(jobs[(second + 1) % jobs.length]);
+    await page.goBack();
+    await at(jobs[second]);
+  }
   await paused();
   await page.locator('.home').click();
   await at('home');
   await page.locator('.arcade').click();
-  await at('sloparty');
   assert.equal(await page.locator('.route').isVisible(), false);
-  await page.locator('[data-toy=sloparty]').click();
-  assert.ok(await page.locator('#score').isVisible());
-  await page.locator('[data-choice=dotfiles]').click();
-  await at('dotfiles');
-  await page.locator('[data-toy=dotfiles]').click();
-  assert.equal(await page.locator('html.crt').count(), 1);
-  await page.locator('[data-choice=importers]').click();
-  await at('importers');
-  assert.equal(await page.locator('html.crt').count(), 0);
-  await page.locator('[data-toy=importers]').click();
-  await page.locator('#score').waitFor();
-  assert.match(await page.locator('#score').textContent(), /\b([1-9]|1[0-9]|20)!$/);
-  await page.locator('#next').click();
-  await at('sloparty');
+  for (const { id } of projects) {
+    await at(id);
+    assert.equal(await page.locator('html.crt').count(), 0);
+    const action = await page.locator('article.active').getAttribute('data-template');
+    await page.locator('article.active [data-toy]').click();
+    if (action === 'party') assert.ok(await page.locator('#score').isVisible());
+    if (action === 'desk') assert.equal(await page.locator('html.crt').count(), 1);
+    if (action === 'library') {
+      await page.locator('#score').waitFor();
+      assert.match(await page.locator('#score').textContent(), /\b([1-9]|1[0-9]|20)!$/);
+    }
+    await page.locator('#next').click();
+  }
+  await at(first);
   await page.locator('.mail').click();
   await at('contact');
   await paused();
@@ -95,25 +118,59 @@ const checkMotion = async (browser) => {
   await page.locator('.shortcut[href="#experience"]').click();
   await page.locator('html[data-travel=launch]').waitFor({ state: 'attached' });
   await button.click();
-  await at('stop-0');
+  await at(jobs[0]);
   await paused();
+  if (jobs.length > 1) {
+    await button.click();
+    await page.keyboard.press('ArrowRight');
+    await page.locator('html[data-travel=flight]').waitFor({ state: 'attached' });
+    await page.waitForTimeout(530);
+    await page.keyboard.press('ArrowLeft');
+    await page.locator('html[data-travel]').waitFor({ state: 'detached' });
+    await at(jobs[0]);
+    await button.click();
+    await paused();
+  }
   await page.setViewportSize(phone);
   await page.locator('.home').click();
   await page.locator('.arcade').click();
-  await at('sloparty');
+  await at(first);
   assert.ok(
-    await page.locator('#sloparty .lead').evaluate((el) => {
+    await page.locator('article.active .lead').evaluate((el) => {
       const r = el.getBoundingClientRect();
       return r.bottom < innerHeight && document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2) === el;
     }),
     'The project text is covered on a phone',
   );
-  await page.locator('#sloparty .info').click();
-  await page.locator('#manual-sloparty .close').click();
+  await page.locator('article.active .actions [popovertarget^="manual-"]').click();
+  await page.locator('.manual:popover-open .close').click();
   await page.locator('.language').click();
   await page.locator('#motion').waitFor();
-  await at('sloparty');
+  await at(first);
   assert.equal(await page.locator('html').getAttribute('lang'), 'pt-BR');
+  const desk = page
+    .locator('article[data-template="desk"]')
+    .filter({ has: page.locator('h2', { hasText: /^Dotfiles$/ }) });
+  if (await desk.count()) {
+    await page.setViewportSize({ width: 1920, height: 950 });
+    const id = await desk.getAttribute('id');
+    await page.evaluate((id) => (location.hash = id), id);
+    await at(id);
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(
+      await desk.locator('h2').evaluate((h) => h.offsetHeight < parseFloat(getComputedStyle(h).fontSize) * 1.6),
+      'The Dotfiles cursor wrapped onto its own line',
+    );
+    assert.ok(
+      await desk
+        .locator('.copy')
+        .evaluate(
+          (copy) =>
+            copy.querySelector('.actions').getBoundingClientRect().bottom <= copy.getBoundingClientRect().bottom + 1,
+        ),
+      'The Dotfiles actions are clipped on a wide screen',
+    );
+  }
   await page.close();
 };
 
@@ -141,9 +198,10 @@ const checkAtlas = async (browser, viewport, path) => {
     }),
     'The controller icon touches the project label',
   );
-  if (viewport === phone) {
+  const projects = await page.locator('.cart').evaluateAll((links) => links.map((a) => a.dataset.choice));
+  if (viewport === phone && projects.length > 1) {
     await page.locator('.arcade').click();
-    const { x, y, width, height } = await page.locator('#sloparty .lead').boundingBox();
+    const { x, y, width, height } = await page.locator('article.active .lead').boundingBox();
     const touch = await page.context().newCDPSession(page);
     for (let i = 0; i <= 6; i++) {
       await touch.send('Input.dispatchTouchEvent', {
@@ -152,15 +210,23 @@ const checkAtlas = async (browser, viewport, path) => {
       });
     }
     await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await page.locator('#dotfiles h2').waitFor({ timeout: 3000 });
+    await page.locator('#' + projects[1] + ' h2').waitFor({ timeout: 3000 });
     await touch.detach();
   }
   const count = page.locator('[data-count]');
-  for (const [index, stop] of ['top', 'sloparty', 'dotfiles', 'importers'].entries()) {
+  let found = 0;
+  for (const stop of ['top', ...projects]) {
     await page.locator('.map').click();
     await page.locator(`#atlas a[href="#${stop}"]`).click();
-    await page.locator('#pet').click({ timeout: 5000 });
-    assert.equal(await count.textContent(), `${index + 1}/4`, stop);
+    if (await page.locator('#pet').isVisible()) {
+      await page.locator('#pet').click({ timeout: 5000 });
+      assert.equal(await count.textContent(), `${++found}/4`, stop);
+    }
+  }
+  if (found < 4) {
+    await page.locator('.mail').click();
+    for (const cat of await page.locator('[data-picnic]').all()) await cat.click();
+    assert.equal(await count.textContent(), '4/4');
   }
   assert.ok(
     await page.locator('#notice').evaluate((pill) => {
@@ -213,8 +279,9 @@ const checkStudy = async (browser, viewport, path, study) => {
       'The chart clips a star',
     );
   }
-  await page.locator('#dotfiles summary').click();
-  assert.ok(await page.locator('#dotfiles p').last().isVisible());
+  const project = page.locator('#projects details').last();
+  if (!(await project.evaluate((el) => el.open))) await project.locator('summary').click();
+  assert.ok(await project.locator('p').first().isVisible());
   await page.locator('#experience summary').first().click();
   assert.ok(await page.locator('#experience p strong').first().isVisible());
   await page.close();

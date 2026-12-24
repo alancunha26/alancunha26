@@ -1,5 +1,6 @@
 ---
-import { getProfile } from '../data/profile';
+import { getProfile, itinerary } from '../data/profile';
+import { scenes } from '../data/models';
 import { getMeta } from '../i18n/meta';
 import { paths, otherLocale, resumePdf, type Locale } from '../i18n/routes';
 import { getUi } from '../i18n/ui';
@@ -17,9 +18,16 @@ interface Props {
   locale: Locale;
 }
 const { locale } = Astro.props;
-const { person, projects, roles } = getProfile(locale);
+const { person, projects, companies } = getProfile(locale);
 const ui = getUi(locale);
 const other = otherLocale(locale);
+const missingCats = ['calico', 'lilac', 'lynx'].filter(
+  (coat) =>
+    !projects.some(({ model }) => {
+      const style = scenes[model];
+      return 'cat' in style && style.cat === coat;
+    }),
+);
 ---
 
 <Page locale={locale} page="home" {...getMeta('home', locale)}>
@@ -42,7 +50,7 @@ const other = otherLocale(locale);
       <span>{ui.map}</span>
     </button>
     <a class="shortcut hud" href="#projects" aria-label={ui.projects}>
-      <Badge name="sloparty" />
+      <Badge name="gamepad" />
       <span>{ui.projects}</span>
     </a>
     <a class="shortcut hud" href="#experience" aria-label={ui.career}>
@@ -105,7 +113,7 @@ const other = otherLocale(locale);
       <Name name={person.name} />
     </div>
     <img class="poster" src="/cover.webp" width="2000" height="1000" alt={ui.sceneDescription} />
-    <canvas class="scene" id="scene" aria-hidden="true"></canvas>
+    <canvas data-itinerary={JSON.stringify(itinerary)} class="scene" id="scene" aria-hidden="true"></canvas>
     <div class="speed" aria-hidden="true">
       {Array.from({ length: 38 }, (_, i) => (
         <i style={`left:${(i * 73) % 101}%;--lag:-${i * 0.131}s;--rate:${0.29 + (i % 5) * 0.043}s`} />
@@ -121,7 +129,7 @@ const other = otherLocale(locale);
       </div>
       <nav class="launch">
         <a href="#projects" class="key arcade">
-          <Badge name="sloparty" />
+          <Badge name="gamepad" />
           {ui.projects}
         </a>
         <a href="#experience" class="key career">
@@ -141,7 +149,7 @@ const other = otherLocale(locale);
       </button>
     </section>
     <Arcade ui={ui} projects={projects} />
-    <Space ui={ui} roles={roles} resume={paths.resume[locale]} />
+    <Space ui={ui} companies={companies} resume={paths.resume[locale]} />
     <section id="contact" data-shot="contact" data-area="picnic">
       <article class="letter">
         <div class="postmark">
@@ -158,6 +166,13 @@ const other = otherLocale(locale);
           <a href={person.linkedin}>LinkedIn</a>
           <a href={resumePdf[locale]}>{ui.resumePdf}</a>
         </nav>
+        <div class="picnic-cats">
+          {missingCats.map((coat) => (
+            <button data-picnic={coat} aria-label={ui.pet}>
+              <img src={`/cat-${coat}.png`} width="42" height="42" alt="" data-cat={coat} />
+            </button>
+          ))}
+        </div>
         <p class="fact">{ui.siameseFact}</p>
         <a href="#top" class="key">
           {ui.backToTop}

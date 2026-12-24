@@ -1,0 +1,87 @@
+---
+import type { Ui } from '../i18n/ui';
+import type { BadgeName } from '../data/models';
+import { numberLabel } from '../data/models';
+import Badge from './Badge.astro';
+
+interface Props {
+  id: string;
+  title: string;
+  ui: Ui;
+  entries: { id: string; label: string; tone: string; badge?: BadgeName; year?: string }[];
+}
+const { id, title, ui, entries } = Astro.props;
+---
+
+<div id={id} popover="auto" class="manual directory" role="dialog" aria-label={title}>
+  <button class="close" popovertarget={id} popovertargetaction="hide" aria-label={ui.close}>
+    ×
+  </button>
+  <h3>{title}</h3>
+  <nav>
+    {entries.map(({ id, label, tone, badge, year }, i) => (
+      <a href={'#' + id} data-choice={id} style={{ '--tone': tone }}>
+        <b>{numberLabel(i + 1)}</b>
+        {badge ? <Badge name={badge} /> : <i></i>}
+        <span>
+          {label}
+          {year && <small>{year}</small>}
+        </span>
+      </a>
+    ))}
+  </nav>
+</div>
+<style>
+  .directory {
+    width: min(92vw, 44rem);
+    padding: clamp(1rem, 3vw, 2rem);
+  }
+  .directory h3 {
+    margin: 0.25em 2rem 0.8em 0;
+    font-size: clamp(1.45rem, 4vw, 2rem);
+  }
+  nav {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+    gap: 0.55rem;
+  }
+  a {
+    display: grid;
+    grid-template-columns: 2ch 2rem 1fr;
+    align-items: center;
+    gap: 0.7rem;
+    border: 2px solid #241837;
+    border-radius: 0.8rem;
+    background: #fffaf0;
+    padding: 0.55rem 0.75rem;
+    color: inherit;
+    text-decoration: none;
+    font-weight: 800;
+    overflow-wrap: anywhere;
+  }
+  a:focus-visible,
+  a:hover,
+  a[aria-current] {
+    background: var(--tone);
+    box-shadow: 0 3px #241837;
+    outline-color: #8c265b;
+  }
+  small {
+    display: block;
+    font-size: 0.75rem;
+  }
+  b {
+    font: bold 0.9rem monospace;
+  }
+  i {
+    border-radius: 50%;
+    background: linear-gradient(160deg, #ffffff80, transparent 40%, #0002 41% 55%, transparent 56%), var(--tone);
+    width: 1.7rem;
+    height: 1.7rem;
+    border: 2px solid;
+    box-shadow: inset -0.23rem -0.25rem #130e394d;
+  }
+  a :global(.badge) {
+    width: 2rem;
+  }
+</style>

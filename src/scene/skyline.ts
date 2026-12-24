@@ -43,7 +43,8 @@ export function sky(canvas: HTMLCanvasElement, play: HTMLButtonElement) {
       i < 0 ? stops.length - 1 : i === 0 ? 0 : i - 1 + (scrollY - stops[i - 1]!) / (stops[i]! - stops[i - 1]!);
     if (playing) t += Math.max(0, Math.min(0.06, (now - last) / 1000));
     last = now;
-    gl.uniform1f(chapter, playing ? pos : Math.round(pos));
+    const chapterPosition = (5 * pos) / (stops.length - 1);
+    gl.uniform1f(chapter, playing ? chapterPosition : Math.round(chapterPosition));
     gl.uniform1f(tick, t);
     gl.uniform2f(cursor, x, y);
     gl.drawArrays(gl.TRIANGLES, 0, 3);

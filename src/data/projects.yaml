@@ -1,0 +1,60 @@
+# Keep id and model stable. New entries need their own 3D model in models.ts.
+- id: sloparty
+  model: sloparty
+  name: Sloparty
+  summary:
+    en: Party games to play with friends, each on your own screen. One person opens a room and drops the link in the group chat. Everyone else joins with just a name.
+    pt-BR: Party games para jogar com os amigos, cada um na sua tela. Uma pessoa abre a sala e manda o link no grupo. Os outros entram só com um nome.
+  detail:
+    en: The server decides what each player may see, so secrets never reach the wrong browser. When I ship a new version, live rooms move to the new server and players get their seats back.
+    pt-BR: O servidor decide o que cada jogador pode ver, então nenhum segredo chega ao navegador errado. Quando publico uma versão nova, as salas abertas passam para o servidor novo e cada jogador volta ao seu lugar.
+  stack:
+    - TypeScript
+    - React
+    - TanStack Start
+    - WebSockets
+    - Postgres
+    - Redis
+  link:
+    label:
+      en: Play at sloparty.com
+      pt-BR: Jogar em sloparty.com
+    href: https://sloparty.com
+
+- id: dotfiles
+  model: dotfiles
+  name: Dotfiles
+  summary:
+    en: "My Arch Linux desktop in one repo: Hyprland, Neovim and Tokyo Night everywhere. One script sets up a fresh machine and keeps it in sync."
+    pt-BR: "Meu desktop Arch Linux em um só repositório: Hyprland, Neovim e Tokyo Night em tudo. Um script configura uma máquina nova e a mantém sincronizada."
+  detail:
+    en: The repo also holds a Tokyo Night editor theme with animated pixel cats on rooftops, drawn by a Python script.
+    pt-BR: O repositório também tem um tema de editor Tokyo Night com gatos animados em pixel art nos telhados, desenhados por um script em Python.
+  stack:
+    - Bash
+    - Lua
+    - Python
+    - Hyprland
+    - Neovim
+  link:
+    label:
+      en: Dotfiles on GitHub
+      pt-BR: Dotfiles no GitHub
+    href: https://github.com/alancunha26/Dotfiles
+
+- id: importers
+  model: importers
+  name:
+    en: Rulebook importers
+    pt-BR: Importadores de livros de RPG
+  summary:
+    en: Command-line tools for game masters. They turn the tabletop rulebooks you own into Markdown notes that link to each other.
+    pt-BR: Ferramentas de linha de comando para mestres de RPG. Elas transformam os livros de regras que você tem em notas Markdown com links entre si.
+  detail:
+    en: Every spell, monster and item gets its own note, and every mention of it becomes a link. The tools ship with no game content.
+    pt-BR: Cada magia, monstro e item ganha uma nota própria, e cada menção vira um link. As ferramentas não incluem conteúdo dos jogos.
+  stack:
+    - TypeScript
+    - Node.js
+    - Handlebars
+    - Zod

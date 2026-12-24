@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { dev } from 'astro';
 import { chromium } from 'playwright-core';
+import { scenes as projectScenes } from '../src/data/models.ts';
 import { locales, paths, previewImage } from '../src/i18n/routes.ts';
 import { executablePath } from './chromium.mjs';
 
@@ -15,7 +16,8 @@ const BANNER = { width: 1280, height: 480, frames: 80, rate: 12 };
 const root = fileURLToPath(new URL('..', import.meta.url));
 const decode = (dataUrl) => Buffer.from(dataUrl.split(',')[1], 'base64');
 
-const server = await dev({ root, logLevel: 'error', server: { port: 0 } });
+// Writing each image into public must not reload the other pages in the middle of a render.
+const server = await dev({ root, logLevel: 'error', server: { port: 0 }, vite: { server: { hmr: false, watch: null, ws: false } } });
 const origin = `http://localhost:${server.address.port}`;
 const browser = await chromium.launch({
   executablePath,
@@ -55,7 +57,7 @@ const tasks = {
   atlas: async () => {
     const scenes = await openScenes();
     const save = (name, url) => writeFileSync(join(root, 'public', name), decode(url));
-    const names = ['home', 'sloparty', 'dotfiles', 'importers', 'orbit', 'contact'];
+    const names = ['home', ...Object.values(projectScenes).map(model=>model.shot), 'orbit', 'contact'];
     const places = await scenes.evaluate((module, ids) => module.destinations(ids), names);
     places.forEach((place, i) => save(`map-${names[i]}.webp`, place));
     for (const coat of ['seal', 'calico', 'lilac', 'lynx']) {

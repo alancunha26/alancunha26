@@ -1,6 +1,7 @@
+import type { Action } from '../data/models';
 import { Alan } from './alan';
 import { BufferAttribute, BufferGeometry, Group, Matrix4, Mesh, Vector3, type Camera } from 'three';
-import { Cat, type CatOptions, type CatShapes } from './cats';
+import { Cat, type CatOptions, type CatShapes, type Coat } from './cats';
 import type { City } from './city';
 import { direction, FLOOR, RADIUS, sites, standing, TRACK_LIFT, type Site, type Spot } from './globe';
 import { createInkMaterial, light } from './ink';
@@ -89,9 +90,13 @@ export class Planet extends Group {
   private partyStart = -10;
   private rolledAt = -10;
 
-  activate(index: number, time: number) {
-    if (index === 1) this.partyStart = time;
-    if (index === 3) this.rolledAt = time;
+  resident(coat: Coat | undefined, picnic: boolean) {
+    return this.cats.find((cat, i) => cat.coat === coat && (residents[i]!.site === sites.picnic) === picnic);
+  }
+
+  activate(action: Action, time: number) {
+    if (action === 'party') this.partyStart = time;
+    if (action === 'library') this.rolledAt = time;
   }
 
   constructor(city: City, shapes: CatShapes) {

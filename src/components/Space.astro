@@ -1,23 +1,32 @@
 ---
-import { groupRoles, type Role } from '../data/profile';
+import type { Company } from '../data/profile';
+import { planets, numberLabel } from '../data/models';
+import IndexMenu from './IndexMenu.astro';
 import type { Ui } from '../i18n/ui';
 import Icon from './Icon.astro';
 import Badge from './Badge.astro';
 interface Props {
   ui: Ui;
-  roles: Role[];
+  companies: Company[];
   resume: string;
 }
-const { roles, ui, resume } = Astro.props;
-const companies = groupRoles(roles);
+const { companies, ui, resume } = Astro.props;
+const size = 5;
+const count = Math.min(size, companies.length);
+const path = 'M80 41 ' + Array.from({ length: count - 1 }, (_, i) => `q80 ${i % 2 ? -46 : 46} 160 0`).join(' ');
 ---
 
 <section id="experience" data-area="space">
-  {companies.map(({ company, about, roles }, i) => (
-    <article data-shot={'stop-' + i} id={'stop-' + i}>
+  {companies.map(({ company, about, roles, id }, i) => (
+    <article data-shot={'job-' + id} id={'job-' + id}>
       <div class="copy">
         <div class="kicker">
-          <Badge name="rocket" /> {ui.flight} <i></i> 0{i + 1} / 0{companies.length}
+          <Badge name="rocket" /> {ui.flight} <i></i> {numberLabel(i + 1)} / {numberLabel(companies.length)}
+          {companies.length > size && (
+            <button class="view-all" popovertarget="career-index">
+              {ui.viewAll} {companies.length} ▾
+            </button>
+          )}
         </div>
         <h2>{company}</h2>
         <p class="job-title">{roles[0]?.title}</p>
@@ -25,7 +34,7 @@ const companies = groupRoles(roles);
           {roles.at(-1)?.from} {roles[0]?.joiner} {roles[0]?.to}
         </p>
         <div class="actions">
-          <button class="key" popovertarget={'log-' + i}>
+          <button class="key" popovertarget={'log-' + id}>
             {ui.mission} <span>＋</span>
           </button>
           <a class="info" href={resume}>
@@ -33,14 +42,14 @@ const companies = groupRoles(roles);
           </a>
         </div>
       </div>
-      <div class="manual log" popover="auto" id={'log-' + i} role="dialog" aria-labelledby={'company-' + i}>
-        <button class="close" popovertarget={'log-' + i} popovertargetaction="hide" aria-label={ui.close}>
+      <div class="manual log" popover="auto" id={'log-' + id} role="dialog" aria-labelledby={'company-' + id}>
+        <button class="close" popovertarget={'log-' + id} popovertargetaction="hide" aria-label={ui.close}>
           ×
         </button>
         <p class="kicker">
-          {ui.mission} / 0{i + 1}
+          {ui.mission} / {numberLabel(i + 1)}
         </p>
-        <h3 id={'company-' + i}>{company}</h3>
+        <h3 id={'company-' + id}>{company}</h3>
         <p class="about">{about}</p>
         {roles.map(({ title, period, highlights }) => (
           <div class="entry">
@@ -58,22 +67,35 @@ const companies = groupRoles(roles);
       </div>
     </article>
   ))}
-  <nav class="route" aria-label={ui.chooseWorld}>
-    <svg class="path" viewBox="0 0 800 80" preserveAspectRatio="none" aria-hidden="true">
-      <path
-        d="M80 41 Q160 87 240 41 T400 41 T560 41 T720 41"
-        stroke="#9798d5"
-        stroke-width="2.2"
-        stroke-dasharray="5 6"
-        fill="none"
-      />
+  {companies.length > size && (
+    <IndexMenu
+      id="career-index"
+      ui={ui}
+      title={ui.chooseWorld}
+      entries={companies.map(({ id, company, model, roles }) => ({
+        id: 'job-' + id,
+        label: company,
+        tone: planets[model].colors[1],
+        year: roles.at(-1)!.start.slice(0, 4),
+      }))}
+    />
+  )}
+  <nav class="route" data-window={size} aria-label={ui.chooseWorld}>
+    <svg class="path" viewBox={`0 0 ${160 * count} 80`} preserveAspectRatio="none" aria-hidden="true">
+      <path d={path} stroke="#9798d5" stroke-width="2.2" stroke-dasharray="5 6" fill="none" />
     </svg>
-    {companies.map(({ company, roles }, i) => (
-      <a data-choice={'stop-' + i} href={'#stop-' + i} aria-label={company + ' ' + roles.at(-1)?.start.slice(0, 4)}>
+    {companies.map(({ company, roles, id, model }) => (
+      <a
+        style={{ '--world': planets[model].colors[1] }}
+        data-rings={planets[model].rings}
+        data-choice={'job-' + id}
+        href={'#job-' + id}
+        aria-label={company + ' ' + roles.at(-1)!.start.slice(0, 4)}
+      >
         <span class="orb">
           <i></i>
         </span>
-        <b>{roles.at(-1)?.start.slice(0, 4)}</b>
+        <b>{roles.at(-1)!.start.slice(0, 4)}</b>
         <span class="company">{company}</span>
       </a>
     ))}
